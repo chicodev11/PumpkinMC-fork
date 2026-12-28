@@ -355,7 +355,7 @@ impl ToTokens for ItemComponents {
         });
 
         if let Some(use_cooldown) = &self.use_cooldown {
-            let seconds = LitFloat::new(&format!("{:.1}", use_cooldown.seconds), Span::call_site());
+            let seconds = LitFloat::new(&format!("{:?}", use_cooldown.seconds), Span::call_site());
             let cooldown_group = if let Some(cd_group) = &use_cooldown.cooldown_group {
                 quote! { Some(#cd_group) }
             } else {
@@ -389,9 +389,7 @@ impl ToTokens for ItemComponents {
         };
         let item_name = LitStr::new(&text, Span::call_site());
         tokens.extend(quote! {
-            (ItemName, &ItemNameImpl {
-                name: Cow::Borrowed(#item_name),
-            }),
+            (ItemName, &ItemNameImpl::Translate(Cow::Borrowed(#item_name))),
         });
 
         if let Some(d) = self.damage {
@@ -514,7 +512,7 @@ impl ToTokens for ItemComponents {
             };
             let default_mining_speed = {
                 let speed = LitFloat::new(
-                    &format!("{:.1}", tool.default_mining_speed),
+                    &format!("{:?}", tool.default_mining_speed),
                     Span::call_site(),
                 );
                 quote! { #speed }
@@ -531,7 +529,7 @@ impl ToTokens for ItemComponents {
 
         if let Some(food) = &self.food {
             let nutrition = LitInt::new(&food.nutrition.to_string(), Span::call_site());
-            let saturation = LitFloat::new(&format!("{:.1}", food.saturation), Span::call_site());
+            let saturation = LitFloat::new(&format!("{:?}", food.saturation), Span::call_site());
             let can_always_eat = {
                 let can = LitBool::new(food.can_always_eat, Span::call_site());
                 quote! { #can }
@@ -545,7 +543,7 @@ impl ToTokens for ItemComponents {
 
         if let Some(consumable) = &self.consumable {
             let consume_seconds = LitFloat::new(
-                &format!("{:.1}", consumable.consume_seconds.unwrap_or(1.6)),
+                &format!("{:?}", consumable.consume_seconds.unwrap_or(1.6)),
                 Span::call_site(),
             );
             let consume_particles = LitBool::new(
@@ -887,21 +885,11 @@ impl ToTokens for ItemComponents {
             });
         }
         if let Some(compostable) = &self.compostable {
-            let layers = compostable
-                .layers
-                .strip_prefix("minecraft:")
-                .unwrap_or(&compostable.layers);
-            let chance = match layers {
-                "compostable/low" => 0.3,
-                "compostable/low_medium" => 0.5,
-                "compostable/medium" => 0.65,
-                "compostable/medium_high" => 0.85,
-                "compostable/always_add_one" => 1.0,
-                _ => panic!("Unknown compostable layers: {}", compostable.layers),
-            };
-            let chance_lit = LitFloat::new(&format!("{chance:?}f32"), Span::call_site());
+            let layers = LitStr::new(&compostable.layers, Span::call_site());
             tokens.extend(quote! {
-                (Compostable, &CompostableImpl { chance: #chance_lit }),
+                (Compostable, &CompostableImpl {
+                    layers: IntProvider::Id(Cow::Borrowed(#layers)),
+                }),
             });
         }
         if let Some(fuel) = &self.cooking_fuel {
@@ -1841,7 +1829,6 @@ fn entity_idset_tokens(entities: &StringOrList) -> TokenStream {
     match entities {
         StringOrList::String(str) => {
             if let Some(tag) = str.strip_prefix('#') {
-                let tag = tag.strip_prefix("minecraft:").unwrap_or(tag);
                 quote! { IDSet::Tag(Cow::Borrowed(#tag)) }
             } else {
                 let ids = entity(str);
@@ -2493,7 +2480,10 @@ pub fn build() -> TokenStream {
                         if id == &ItemName {
                             data.as_any()
                                 .downcast_ref::<ItemNameImpl>()
-                                .map(|name| name.name.as_ref())
+                                .and_then(|name| match name {
+                                    ItemNameImpl::Translate(key) => Some(key.as_ref()),
+                                    ItemNameImpl::Component(_) => None,
+                                })
                         } else {
                             None
                         }

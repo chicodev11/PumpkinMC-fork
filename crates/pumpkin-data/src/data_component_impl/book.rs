@@ -1,7 +1,7 @@
-use crate::data_component_impl::DataComponentImpl;
+use crate::data_component_impl::{DataComponentImpl, put_unless_default};
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
-use pumpkin_util::text::TextComponent;
+use pumpkin_util::{text::TextComponent, version::JavaMinecraftVersion};
 
 /// Reads a filterable text, which vanilla stores either as a plain string or as
 /// a compound with a `raw` field, e.g. `{raw: "A Partner"}`. The raw value is a
@@ -25,12 +25,17 @@ fn read_text(tag: &NbtTag) -> Option<String> {
 }
 
 fn text_tag(value: &str) -> NbtTag {
-    text_component_tag(&TextComponent::text(value.to_string()))
+    let mut compound = NbtCompound::new();
+    compound.put_string("raw", value.to_string());
+    NbtTag::Compound(compound)
 }
 
 fn text_component_tag(component: &TextComponent) -> NbtTag {
     let mut compound = NbtCompound::new();
-    compound.put("raw", NbtTag::Compound(component.0.to_nbt_compound()));
+    let raw = component
+        .clone()
+        .to_nbt_tag_for_version(&JavaMinecraftVersion::V_26_2);
+    compound.put("raw", raw);
     NbtTag::Compound(compound)
 }
 
@@ -57,7 +62,9 @@ impl DataComponentImpl for WritableBookContentImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
         let pages_tags: Vec<NbtTag> = self.pages.iter().map(|p| text_tag(p)).collect();
-        compound.put("pages", NbtTag::List(pages_tags));
+        if !pages_tags.is_empty() {
+            compound.put_list("pages", pages_tags);
+        }
         NbtTag::Compound(compound)
     }
     default_impl!(WritableBookContent);
@@ -111,10 +118,12 @@ impl DataComponentImpl for WrittenBookContentImpl {
         let mut compound = NbtCompound::new();
         compound.put("title", text_tag(&self.title));
         compound.put_string("author", self.author.clone());
-        compound.put_int("generation", self.generation);
+        put_unless_default(&mut compound, "generation", self.generation, 0);
         let pages_tags: Vec<NbtTag> = self.pages.iter().map(text_component_tag).collect();
-        compound.put("pages", NbtTag::List(pages_tags));
-        compound.put_bool("resolved", self.resolved);
+        if !pages_tags.is_empty() {
+            compound.put_list("pages", pages_tags);
+        }
+        put_unless_default(&mut compound, "resolved", self.resolved, false);
         NbtTag::Compound(compound)
     }
     default_impl!(WrittenBookContent);

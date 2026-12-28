@@ -83,9 +83,15 @@ impl TextComponentBase {
                 compound.put_string("text", text.to_string());
             }
             TextContent::Translate {
-                translate, with, ..
+                translate,
+                with,
+                fallback,
+                ..
             } => {
                 compound.put_string("translate", translate.to_string());
+                if let Some(fallback) = fallback {
+                    compound.put_string("fallback", fallback.to_string());
+                }
                 if !with.is_empty() {
                     let list = with
                         .iter()
@@ -452,12 +458,21 @@ impl TextComponentBase {
                 );
             }
             TextContent::Translate {
-                translate, with, ..
+                translate,
+                with,
+                fallback,
+                ..
             } => {
                 map.insert(
                     "translate".to_string(),
                     serde_json::Value::String(translate.to_string()),
                 );
+                if let Some(fallback) = fallback {
+                    map.insert(
+                        "fallback".to_string(),
+                        serde_json::Value::String(fallback.to_string()),
+                    );
+                }
                 if !with.is_empty() {
                     let list: Vec<serde_json::Value> = with
                         .iter()

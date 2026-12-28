@@ -1,4 +1,3 @@
-use super::Digest;
 use crate::Block;
 use crate::BlockStateId;
 use crate::Enchantment;
@@ -6,8 +5,7 @@ use crate::attributes::Attributes;
 use crate::damage::DamageType;
 use crate::data_component_impl::basic::SoundEvent;
 use crate::data_component_impl::{
-    DataComponentImpl, EquipmentSlot, IDSet, IdOr, get_f32_hash, get_i32_hash, get_idor,
-    get_idor_hash, get_idset_hash, get_str_hash, put_idor,
+    DataComponentImpl, EquipmentSlot, IDSet, IdOr, get_idor, put_idor, put_unless_default,
 };
 use crate::entity_type::EntityType;
 use crate::item::Item;
@@ -244,7 +242,12 @@ impl DataComponentImpl for AttributeModifiersImpl {
                 ModifierDisplay::Override(text) => {
                     let mut disp = NbtCompound::new();
                     disp.put_string("type", "override".to_string());
-                    disp.put_string("value", text.clone().get_text());
+                    disp.put(
+                        "value",
+                        text.clone().to_nbt_tag_for_version(
+                            &pumpkin_util::version::JavaMinecraftVersion::V_26_2,
+                        ),
+                    );
                     comp.put_compound("display", disp);
                 }
             }
@@ -298,16 +301,6 @@ impl DataComponentImpl for EnchantmentsImpl {
             data.put_int(enc.name, *level);
         }
         NbtTag::Compound(data)
-    }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&[2u8]);
-        for (enc, level) in self.enchantment.iter() {
-            digest.update(&get_str_hash(enc.name).to_le_bytes());
-            digest.update(&get_i32_hash(*level).to_le_bytes());
-        }
-        digest.update(&[3u8]);
-        digest.finalize() as i32
     }
     default_impl!(Enchantments);
 }
@@ -382,6 +375,23 @@ fn state_properties_match(expected: &NbtCompound, block: &Block, state_id: Block
 pub struct CanPlaceOnImpl {
     pub predicate: NbtTag,
 }
+/// Vanilla `AdventureModePredicate.CODEC`: a single predicate is written without a list, and so
+/// is a single block. (`nbt` stays a compound where vanilla writes it as a string.)
+fn write_block_predicates(predicates: &NbtTag) -> NbtTag {
+    match predicates {
+        NbtTag::List(list) if list.len() == 1 => write_block_predicates(&list[0]),
+        NbtTag::List(list) => NbtTag::List(list.iter().map(write_block_predicates).collect()),
+        NbtTag::Compound(predicate) => {
+            let mut predicate = predicate.clone();
+            if let Some(blocks) = predicate.get("blocks").and_then(IDSet::<Block>::read) {
+                blocks.write(&mut predicate, "blocks");
+            }
+            NbtTag::Compound(predicate)
+        }
+        other => other.clone(),
+    }
+}
+
 impl CanPlaceOnImpl {
     pub fn read_data(data: &NbtTag) -> Option<Self> {
         Some(Self {
@@ -400,7 +410,7 @@ impl CanPlaceOnImpl {
 }
 impl DataComponentImpl for CanPlaceOnImpl {
     fn write_data(&self) -> NbtTag {
-        self.predicate.clone()
+        write_block_predicates(&self.predicate)
     }
     default_impl!(CanPlaceOn);
 }
@@ -430,7 +440,7 @@ impl CanBreakImpl {
 }
 impl DataComponentImpl for CanBreakImpl {
     fn write_data(&self) -> NbtTag {
-        self.predicate.clone()
+        write_block_predicates(&self.predicate)
     }
     default_impl!(CanBreak);
 }
@@ -475,7 +485,7 @@ pub struct DamageResistantImpl {
 }
 impl Hash for DamageResistantImpl {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        get_idset_hash(&self.types).hash(state);
+        self.types.hash(state);
     }
 }
 impl DamageResistantImpl {
@@ -490,9 +500,6 @@ impl DataComponentImpl for DamageResistantImpl {
         let mut compound = NbtCompound::new();
         self.types.write(&mut compound, "types");
         NbtTag::Compound(compound)
-    }
-    fn get_hash(&self) -> i32 {
-        get_idset_hash(&self.types) as i32
     }
     default_impl!(DamageResistant);
 }
@@ -570,11 +577,23 @@ impl DataComponentImpl for ToolImpl {
             rules_list.push(NbtTag::Compound(rule_compound));
         }
         compound.put_list("rules", rules_list);
-        compound.put_float("default_mining_speed", self.default_mining_speed);
-        compound.put_int("damage_per_block", self.damage_per_block as i32);
-        compound.put_bool(
+        put_unless_default(
+            &mut compound,
+            "default_mining_speed",
+            self.default_mining_speed,
+            1.0,
+        );
+        put_unless_default(
+            &mut compound,
+            "damage_per_block",
+            self.damage_per_block as i32,
+            1,
+        );
+        put_unless_default(
+            &mut compound,
             "can_destroy_blocks_in_creative",
             self.can_destroy_blocks_in_creative,
+            true,
         );
         NbtTag::Compound(compound)
     }
@@ -619,18 +638,19 @@ impl WeaponImpl {
 impl DataComponentImpl for WeaponImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
-        compound.put_int("item_damage_per_attack", self.item_damage_per_attack as i32);
-        compound.put_float(
+        put_unless_default(
+            &mut compound,
+            "item_damage_per_attack",
+            self.item_damage_per_attack as i32,
+            1,
+        );
+        put_unless_default(
+            &mut compound,
             "disable_blocking_for_seconds",
             self.disable_blocking_for_seconds,
+            0.0,
         );
         NbtTag::Compound(compound)
-    }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&get_i32_hash(self.item_damage_per_attack as i32).to_le_bytes());
-        digest.update(&get_f32_hash(self.disable_blocking_for_seconds).to_le_bytes());
-        digest.finalize() as i32
     }
     default_impl!(Weapon);
 }
@@ -670,20 +690,23 @@ impl AttackRangeImpl {
 impl DataComponentImpl for AttackRangeImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
-        compound.put_float("min_reach", self.min_reach);
-        compound.put_float("max_reach", self.max_reach);
-        compound.put_float("min_creative_reach", self.min_creative_reach);
-        compound.put_float("max_creative_reach", self.max_creative_reach);
-        compound.put_float("hitbox_margin", self.hitbox_margin);
-        compound.put_float("mob_factor", self.mob_factor);
+        put_unless_default(&mut compound, "min_reach", self.min_reach, 0.0);
+        put_unless_default(&mut compound, "max_reach", self.max_reach, 3.0);
+        put_unless_default(
+            &mut compound,
+            "min_creative_reach",
+            self.min_creative_reach,
+            0.0,
+        );
+        put_unless_default(
+            &mut compound,
+            "max_creative_reach",
+            self.max_creative_reach,
+            5.0,
+        );
+        put_unless_default(&mut compound, "hitbox_margin", self.hitbox_margin, 0.3);
+        put_unless_default(&mut compound, "mob_factor", self.mob_factor, 1.0);
         NbtTag::Compound(compound)
-    }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        for value in self.values() {
-            digest.update(&get_f32_hash(value).to_le_bytes());
-        }
-        digest.finalize() as i32
     }
     default_impl!(AttackRange);
 }
@@ -773,37 +796,6 @@ impl EquippableImpl {
     }
 }
 impl DataComponentImpl for EquippableImpl {
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&[16u8]);
-        digest.update(&get_i32_hash(self.slot.get_slot_index()).to_le_bytes());
-        if let Some(sound) = &self.equip_sound {
-            digest.update(&[4u8]);
-            digest.update(&get_idor_hash(sound).to_le_bytes());
-        }
-        if let Some(asset) = &self.asset_id {
-            digest.update(&[1u8]);
-            digest.update(&get_str_hash(asset).to_le_bytes());
-        }
-        if let Some(overlay) = &self.camera_overlay {
-            digest.update(&[2u8]);
-            digest.update(&get_str_hash(overlay).to_le_bytes());
-        }
-        if let Some(allowed_entities) = &self.allowed_entities {
-            digest.update(&[3u8]);
-            digest.update(&get_idset_hash(allowed_entities).to_le_bytes());
-        }
-        digest.update(&[self.dispensable as u8]);
-        digest.update(&[self.swappable as u8]);
-        digest.update(&[self.damage_on_hurt as u8]);
-        digest.update(&[self.equip_on_interact as u8]);
-        digest.update(&[self.can_be_sheared as u8]);
-        if let Some(sound) = &self.shearing_sound {
-            digest.update(&[5u8]);
-            digest.update(&get_idor_hash(sound).to_le_bytes());
-        }
-        digest.finalize() as i32
-    }
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
         compound.put_string("slot", self.slot.to_name().to_string());
@@ -822,11 +814,16 @@ impl DataComponentImpl for EquippableImpl {
         if let Some(allowed_entities) = &self.allowed_entities {
             allowed_entities.write(&mut compound, "allowed_entities");
         }
-        compound.put_bool("dispensable", self.dispensable);
-        compound.put_bool("swappable", self.swappable);
-        compound.put_bool("damage_on_hurt", self.damage_on_hurt);
-        compound.put_bool("equip_on_interact", self.equip_on_interact);
-        compound.put_bool("can_be_sheared", self.can_be_sheared);
+        put_unless_default(&mut compound, "dispensable", self.dispensable, true);
+        put_unless_default(&mut compound, "swappable", self.swappable, true);
+        put_unless_default(&mut compound, "damage_on_hurt", self.damage_on_hurt, true);
+        put_unless_default(
+            &mut compound,
+            "equip_on_interact",
+            self.equip_on_interact,
+            false,
+        );
+        put_unless_default(&mut compound, "can_be_sheared", self.can_be_sheared, false);
         NbtTag::Compound(compound)
     }
     default_impl!(Equippable);
@@ -842,7 +839,7 @@ pub struct RepairableImpl {
 
 impl Hash for RepairableImpl {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        get_idset_hash(&self.items).hash(state);
+        self.items.hash(state);
     }
 }
 
@@ -901,7 +898,7 @@ impl DataComponentImpl for RepairableImpl {
             IDSet::IDs(items) if !self.custom_items.is_empty() => {
                 let ids = items
                     .iter()
-                    .map(|item| item.registry_key.to_string())
+                    .map(|item| format!("minecraft:{}", item.registry_key))
                     .chain(self.custom_items.iter().cloned())
                     .map(|id| NbtTag::String(id.into()))
                     .collect();
@@ -964,13 +961,6 @@ impl DataComponentImpl for DeathProtectionImpl {
         }
         NbtTag::Compound(compound)
     }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        for effect in self.death_effects.iter() {
-            digest.update(&effect.get_hash().to_le_bytes());
-        }
-        digest.finalize() as i32
-    }
     default_impl!(DeathProtection);
 }
 
@@ -984,7 +974,7 @@ pub struct DamageReduction {
 impl Hash for DamageReduction {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
         self.horizontal_blocking_angle.to_bits().hash(state);
-        self.damage_type.as_ref().map(get_idset_hash).hash(state);
+        self.damage_type.hash(state);
         self.base.to_bits().hash(state);
         self.factor.to_bits().hash(state);
     }
@@ -1058,7 +1048,7 @@ impl Hash for BlocksAttacksImpl {
         self.disable_cooldown_scale.to_bits().hash(state);
         self.damage_reductions.hash(state);
         self.item_damage.hash(state);
-        self.bypassed_by.as_ref().map(get_idset_hash).hash(state);
+        self.bypassed_by.hash(state);
         self.block_sound.hash(state);
         self.disabled_sound.hash(state);
     }
@@ -1162,14 +1152,29 @@ impl BlocksAttacksImpl {
 impl DataComponentImpl for BlocksAttacksImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
-        compound.put_float("block_delay_seconds", self.block_delay_seconds);
-        compound.put_float("disable_cooldown_scale", self.disable_cooldown_scale);
-        let reductions = self
+        put_unless_default(
+            &mut compound,
+            "block_delay_seconds",
+            self.block_delay_seconds,
+            0.0,
+        );
+        put_unless_default(
+            &mut compound,
+            "disable_cooldown_scale",
+            self.disable_cooldown_scale,
+            1.0,
+        );
+        let reductions: Vec<NbtTag> = self
             .damage_reductions
             .iter()
             .map(|r| {
                 let mut rc = NbtCompound::new();
-                rc.put_float("horizontal_blocking_angle", r.horizontal_blocking_angle);
+                put_unless_default(
+                    &mut rc,
+                    "horizontal_blocking_angle",
+                    r.horizontal_blocking_angle,
+                    90.0,
+                );
                 if let Some(dt) = &r.damage_type {
                     dt.write(&mut rc, "type");
                 }
@@ -1178,12 +1183,16 @@ impl DataComponentImpl for BlocksAttacksImpl {
                 NbtTag::Compound(rc)
             })
             .collect();
-        compound.put_list("damage_reductions", reductions);
+        if self.damage_reductions[..] != Self::DEFAULT_DAMAGE_REDUCTIONS {
+            compound.put_list("damage_reductions", reductions);
+        }
         let mut id_comp = NbtCompound::new();
         id_comp.put_float("threshold", self.item_damage.threshold);
         id_comp.put_float("base", self.item_damage.base);
         id_comp.put_float("factor", self.item_damage.factor);
-        compound.put_compound("item_damage", id_comp);
+        if self.item_damage != ItemDamageFunction::DEFAULT {
+            compound.put_compound("item_damage", id_comp);
+        }
         if let Some(bypassed) = &self.bypassed_by {
             bypassed.write(&mut compound, "bypassed_by");
         }
@@ -1194,34 +1203,6 @@ impl DataComponentImpl for BlocksAttacksImpl {
             self.disabled_sound.as_ref(),
         );
         NbtTag::Compound(compound)
-    }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&get_f32_hash(self.block_delay_seconds).to_le_bytes());
-        digest.update(&get_f32_hash(self.disable_cooldown_scale).to_le_bytes());
-        for r in self.damage_reductions.iter() {
-            digest.update(&get_f32_hash(r.horizontal_blocking_angle).to_le_bytes());
-            if let Some(dt) = &r.damage_type {
-                digest.update(&[1u8]);
-                digest.update(&get_idset_hash(dt).to_le_bytes());
-            } else {
-                digest.update(&[0u8]);
-            }
-            digest.update(&get_f32_hash(r.base).to_le_bytes());
-            digest.update(&get_f32_hash(r.factor).to_le_bytes());
-        }
-        digest.update(&get_f32_hash(self.item_damage.threshold).to_le_bytes());
-        digest.update(&get_f32_hash(self.item_damage.base).to_le_bytes());
-        digest.update(&get_f32_hash(self.item_damage.factor).to_le_bytes());
-        if let Some(bypassed) = &self.bypassed_by {
-            digest.update(&[1u8]);
-            digest.update(&get_idset_hash(bypassed).to_le_bytes());
-        } else {
-            digest.update(&[0u8]);
-        }
-        update_optional_idor(&mut digest, self.block_sound.as_ref());
-        update_optional_idor(&mut digest, self.disabled_sound.as_ref());
-        digest.finalize() as i32
     }
     default_impl!(BlocksAttacks);
 }
@@ -1242,15 +1223,6 @@ fn get_optional_idor(compound: &NbtCompound, key: &str) -> Option<IdOr<SoundEven
 fn put_optional_idor(compound: &mut NbtCompound, key: &str, sound: Option<&IdOr<SoundEvent>>) {
     if let Some(sound) = sound {
         put_idor(compound, key, sound);
-    }
-}
-
-fn update_optional_idor(digest: &mut Digest, sound: Option<&IdOr<SoundEvent>>) {
-    if let Some(sound) = sound {
-        digest.update(&[1u8]);
-        digest.update(&get_idor_hash(sound).to_le_bytes());
-    } else {
-        digest.update(&[0u8]);
     }
 }
 
@@ -1275,18 +1247,11 @@ impl PiercingWeaponImpl {
 impl DataComponentImpl for PiercingWeaponImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
-        compound.put_bool("deals_knockback", self.deals_knockback);
-        compound.put_bool("dismounts", self.dismounts);
+        put_unless_default(&mut compound, "deals_knockback", self.deals_knockback, true);
+        put_unless_default(&mut compound, "dismounts", self.dismounts, false);
         put_optional_idor(&mut compound, "sound", self.sound.as_ref());
         put_optional_idor(&mut compound, "hit_sound", self.hit_sound.as_ref());
         NbtTag::Compound(compound)
-    }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&[self.deals_knockback as u8, self.dismounts as u8]);
-        update_optional_idor(&mut digest, self.sound.as_ref());
-        update_optional_idor(&mut digest, self.hit_sound.as_ref());
-        digest.finalize() as i32
     }
     default_impl!(PiercingWeapon);
 }
@@ -1321,14 +1286,14 @@ impl KineticConditionImpl {
     fn write(&self, compound: &mut NbtCompound, key: &str) {
         let mut condition = NbtCompound::new();
         condition.put_int("max_duration_ticks", self.max_duration_ticks);
-        condition.put_float("min_speed", self.min_speed);
-        condition.put_float("min_relative_speed", self.min_relative_speed);
+        put_unless_default(&mut condition, "min_speed", self.min_speed, 0.0);
+        put_unless_default(
+            &mut condition,
+            "min_relative_speed",
+            self.min_relative_speed,
+            0.0,
+        );
         compound.put(key, NbtTag::Compound(condition));
-    }
-    fn update_digest(&self, digest: &mut Digest) {
-        digest.update(&get_i32_hash(self.max_duration_ticks).to_le_bytes());
-        digest.update(&get_f32_hash(self.min_speed).to_le_bytes());
-        digest.update(&get_f32_hash(self.min_relative_speed).to_le_bytes());
     }
 }
 impl Hash for KineticConditionImpl {
@@ -1377,36 +1342,33 @@ impl KineticWeaponImpl {
 impl DataComponentImpl for KineticWeaponImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
-        compound.put_int("contact_cooldown_ticks", self.contact_cooldown_ticks);
-        compound.put_int("delay_ticks", self.delay_ticks);
+        put_unless_default(
+            &mut compound,
+            "contact_cooldown_ticks",
+            self.contact_cooldown_ticks,
+            10,
+        );
+        put_unless_default(&mut compound, "delay_ticks", self.delay_ticks, 0);
         for (key, condition) in self.conditions() {
             if let Some(condition) = condition {
                 condition.write(&mut compound, key);
             }
         }
-        compound.put_float("forward_movement", self.forward_movement);
-        compound.put_float("damage_multiplier", self.damage_multiplier);
+        put_unless_default(
+            &mut compound,
+            "forward_movement",
+            self.forward_movement,
+            0.0,
+        );
+        put_unless_default(
+            &mut compound,
+            "damage_multiplier",
+            self.damage_multiplier,
+            1.0,
+        );
         put_optional_idor(&mut compound, "sound", self.sound.as_ref());
         put_optional_idor(&mut compound, "hit_sound", self.hit_sound.as_ref());
         NbtTag::Compound(compound)
-    }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&get_i32_hash(self.contact_cooldown_ticks).to_le_bytes());
-        digest.update(&get_i32_hash(self.delay_ticks).to_le_bytes());
-        for (_, condition) in self.conditions() {
-            if let Some(condition) = condition {
-                digest.update(&[1u8]);
-                condition.update_digest(&mut digest);
-            } else {
-                digest.update(&[0u8]);
-            }
-        }
-        digest.update(&get_f32_hash(self.forward_movement).to_le_bytes());
-        digest.update(&get_f32_hash(self.damage_multiplier).to_le_bytes());
-        update_optional_idor(&mut digest, self.sound.as_ref());
-        update_optional_idor(&mut digest, self.hit_sound.as_ref());
-        digest.finalize() as i32
     }
     default_impl!(KineticWeapon);
 }
@@ -1481,6 +1443,16 @@ impl Default for SwingAnimationImpl {
     }
 }
 
+fn write_swing_animation(animation_type: SwingAnimationType, duration: i32) -> NbtTag {
+    let default = SwingAnimationImpl::DEFAULT;
+    let mut compound = NbtCompound::new();
+    if animation_type != default.animation_type {
+        compound.put_string("type", animation_type.to_name().to_string());
+    }
+    put_unless_default(&mut compound, "duration", duration, default.duration);
+    NbtTag::Compound(compound)
+}
+
 impl SwingAnimationImpl {
     pub const DEFAULT: Self = Self {
         animation_type: SwingAnimationType::Whack,
@@ -1515,10 +1487,7 @@ impl SwingAnimationImpl {
 
 impl DataComponentImpl for SwingAnimationImpl {
     fn write_data(&self) -> NbtTag {
-        let mut compound = NbtCompound::new();
-        compound.put_string("type", self.animation_type.to_name().to_string());
-        compound.put_int("duration", self.duration);
-        NbtTag::Compound(compound)
+        write_swing_animation(self.animation_type, self.duration)
     }
 
     default_impl!(AttackAnimation);
@@ -1553,10 +1522,7 @@ impl InteractAnimationImpl {
 
 impl DataComponentImpl for InteractAnimationImpl {
     fn write_data(&self) -> NbtTag {
-        let mut compound = NbtCompound::new();
-        compound.put_string("type", self.animation_type.to_name().to_string());
-        compound.put_int("duration", self.duration);
-        NbtTag::Compound(compound)
+        write_swing_animation(self.animation_type, self.duration)
     }
 
     default_impl!(InteractAnimation);
@@ -1577,9 +1543,6 @@ impl DataComponentImpl for AdditionalTradeCostImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::Int(self.cost)
     }
-    fn get_hash(&self) -> i32 {
-        get_i32_hash(self.cost) as i32
-    }
     default_impl!(AdditionalTradeCost);
 }
 
@@ -1591,7 +1554,7 @@ pub struct MobVisibilityImpl {
 }
 impl Hash for MobVisibilityImpl {
     fn hash<H: std::hash::Hasher>(&self, state: &mut H) {
-        get_idset_hash(&self.targeting_entity_types).hash(state);
+        self.targeting_entity_types.hash(state);
         self.visibility.to_bits().hash(state);
     }
 }
@@ -1623,12 +1586,6 @@ impl DataComponentImpl for MobVisibilityImpl {
         compound.put_float("visibility", self.visibility);
         NbtTag::Compound(compound)
     }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&get_idset_hash(&self.targeting_entity_types).to_le_bytes());
-        digest.update(&get_f32_hash(self.visibility).to_le_bytes());
-        digest.finalize() as i32
-    }
     default_impl!(MobVisibility);
 }
 
@@ -1651,16 +1608,6 @@ impl DataComponentImpl for StoredEnchantmentsImpl {
         }
         NbtTag::Compound(data)
     }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&[2u8]);
-        for (enc, level) in self.enchantment.iter() {
-            digest.update(&get_str_hash(enc.name).to_le_bytes());
-            digest.update(&get_i32_hash(*level).to_le_bytes());
-        }
-        digest.update(&[3u8]);
-        digest.finalize() as i32
-    }
     default_impl!(StoredEnchantments);
 }
 
@@ -1676,9 +1623,6 @@ impl OminousBottleAmplifierImpl {
 impl DataComponentImpl for OminousBottleAmplifierImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::Int(self.amplifier)
-    }
-    fn get_hash(&self) -> i32 {
-        get_i32_hash(self.amplifier) as i32
     }
     default_impl!(OminousBottleAmplifier);
 }
@@ -1748,9 +1692,6 @@ impl DataComponentImpl for MinimumAttackChargeImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::Float(self.charge)
     }
-    fn get_hash(&self) -> i32 {
-        get_f32_hash(self.charge) as i32
-    }
     default_impl!(MinimumAttackCharge);
 }
 impl Hash for MinimumAttackChargeImpl {
@@ -1773,9 +1714,6 @@ impl DamageTypeImpl {
 impl DataComponentImpl for DamageTypeImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::String(format!("minecraft:{}", self.damage_type.registry_key()).into())
-    }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(self.damage_type.registry_key()) as i32
     }
     default_impl!(DamageType);
 }

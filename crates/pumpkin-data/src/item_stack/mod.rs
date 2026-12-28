@@ -733,7 +733,12 @@ impl ItemStack {
         if let Some(item_name) =
             self.get_data_component::<crate::data_component_impl::ItemNameImpl>()
         {
-            return item_name.name.to_string();
+            return match item_name {
+                crate::data_component_impl::ItemNameImpl::Translate(key) => key.to_string(),
+                crate::data_component_impl::ItemNameImpl::Component(name) => {
+                    name.clone().get_text()
+                }
+            };
         }
         self.item.registry_key.to_string()
     }
@@ -1056,19 +1061,36 @@ impl ItemStack {
         compound.put_string("id", format!("minecraft:{}", self.item.registry_key));
         compound.put_int("count", i32::from(self.item_count));
 
-        let mut tag = NbtCompound::new();
+        // Vanilla leaves out an empty patch (`optionalFieldOf`).
+        let components = self.components_nbt();
+        if !components.is_empty() {
+            compound.put_compound("components", components);
+        }
+        Some(compound)
+    }
+
+    /// Vanilla `DataComponentPatch.CODEC`: transient components are not saved.
+    fn components_nbt(&self) -> NbtCompound {
+        let mut components = NbtCompound::new();
         for (id, data) in &self.patch {
             if !id.is_persistent() {
                 continue;
             }
             if let Some(data) = data {
-                tag.put(id.to_name(), data.write_data());
+                components.put(id.to_name(), data.write_data());
             } else {
-                let name = '!'.to_string() + id.to_name();
-                tag.put(name.as_str(), NbtCompound::new());
+                components.put(&format!("!{}", id.to_name()), NbtCompound::new());
             }
         }
-        compound.put_compound("components", tag);
+        components
+    }
+
+    /// Vanilla `ItemStackTemplate.CODEC`: like `ItemStack.CODEC`, but a count of 1 is left out.
+    pub fn to_template_nbt(&self) -> Option<NbtCompound> {
+        let mut compound = self.to_nbt()?;
+        if self.item_count == 1 {
+            compound.child_tags.remove("count");
+        }
         Some(compound)
     }
 
@@ -1114,29 +1136,7 @@ impl ItemStack {
     /// Encodes a non-empty stack as vanilla `ItemStackTemplate.MAP_CODEC`.
     #[must_use]
     pub fn write_item_stack_template(&self) -> NbtTag {
-        let mut compound = NbtCompound::new();
-        compound.put_string("id", format!("minecraft:{}", self.item.registry_key));
-        if self.item_count != 1 {
-            compound.put_int("count", i32::from(self.item_count));
-        }
-
-        let mut tag = NbtCompound::new();
-        for (id, data) in &self.patch {
-            if !id.is_persistent() {
-                continue;
-            }
-            if let Some(data) = data {
-                tag.put(id.to_name(), data.write_data());
-            } else {
-                let name = '!'.to_string() + id.to_name();
-                tag.put(name.as_str(), NbtCompound::new());
-            }
-        }
-        if !tag.child_tags.is_empty() {
-            compound.put_compound("components", tag);
-        }
-
-        NbtTag::Compound(compound)
+        NbtTag::Compound(self.to_template_nbt().unwrap_or_default())
     }
 
     /// Decodes a non-empty stack from vanilla `ItemStackTemplate.CODEC` (compound or item string).
@@ -1441,23 +1441,17 @@ mod tests {
         let mut stack = ItemStack::new(1, &Item::FILLED_MAP);
         stack.patch.push((
             DataComponent::ItemName,
-            Some(
-                ItemNameImpl {
-                    name: Cow::Borrowed("filled_map.mansion"),
-                }
-                .to_dyn(),
-            ),
+            Some(ItemNameImpl::Translate(Cow::Borrowed("filled_map.mansion")).to_dyn()),
         ));
 
         let compound = stack.to_nbt().expect("stack saves");
         let decoded = ItemStack::read_item_stack(&compound).expect("stack should decode");
 
         assert_eq!(
-            decoded
-                .get_data_component::<ItemNameImpl>()
-                .expect("item name should decode")
-                .name,
-            "filled_map.mansion"
+            decoded.get_data_component::<ItemNameImpl>(),
+            Some(&ItemNameImpl::Translate(Cow::Borrowed(
+                "filled_map.mansion"
+            )))
         );
     }
 

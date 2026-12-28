@@ -134,9 +134,9 @@ impl ComposterBlock {
         pos: &BlockPos,
     ) -> BlockStateId {
         let level = ComposterLikeProperties::from_state_id(state_id).level;
-        let Some(chance) = stack
+        let Some((layers, chance)) = stack
             .get_data_component::<CompostableImpl>()
-            .map(|compostable| compostable.chance)
+            .map(CompostableImpl::layers_and_chance)
         else {
             return state_id;
         };
@@ -144,7 +144,8 @@ impl ComposterBlock {
             return state_id;
         }
 
-        let mut increased = level == 0 || rand::rng().random_bool(f64::from(chance));
+        let mut increased =
+            layers > 0 && (level == 0 || rand::rng().random_bool(f64::from(chance)));
         // Paper `EntityCompostItemEvent` (an entity composts) / `CompostItemEvent` (a hopper)
         if let Some(source) = source {
             match world.entity_event(source.get_entity().entity_id, |entity| {
@@ -174,8 +175,9 @@ impl ComposterBlock {
             return state_id;
         }
 
+        let new_level = (i32::from(level) + layers.max(1)).min(7) as u8;
         let block = Block::from_state_id(state_id);
-        Self::set_level_with_source(source, world, pos, state_id, block, level + 1)
+        Self::set_level_with_source(source, world, pos, state_id, block, new_level)
     }
 
     fn set_level_with_source(

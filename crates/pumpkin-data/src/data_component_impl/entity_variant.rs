@@ -19,9 +19,6 @@ macro_rules! string_variant {
             fn write_data(&self) -> NbtTag {
                 NbtTag::String(self.value.clone().into_owned().into())
             }
-            fn get_hash(&self) -> i32 {
-                crate::data_component_impl::get_str_hash(self.value.as_ref()) as i32
-            }
             default_impl!($name);
         }
     };

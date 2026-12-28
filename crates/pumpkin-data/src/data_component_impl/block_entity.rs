@@ -1,7 +1,7 @@
-use super::Digest;
 use crate::data_component_impl::DataComponentImpl;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
+use pumpkin_util::{text::TextComponent, version::JavaMinecraftVersion};
 
 #[derive(Clone, Debug, PartialEq)]
 pub struct BlockEntityDataImpl {
@@ -134,9 +134,9 @@ impl ContainerImpl {
             for item_tag in l {
                 if let NbtTag::Compound(c) = item_tag
                     && let Some(slot) = c.get_int("slot")
-                    && let Some(item_compound) = c.get_compound("item")
+                    && let Some(item) = c.get("item")
                     && let Some(stack) =
-                        crate::item_stack::ItemStack::read_item_stack(item_compound)
+                        crate::item_stack::ItemStack::read_item_stack_template(item)
                 {
                     items.push((slot as u8, stack));
                 }
@@ -149,7 +149,7 @@ impl DataComponentImpl for ContainerImpl {
     fn write_data(&self) -> NbtTag {
         let mut list = Vec::new();
         for (slot, stack) in &self.items {
-            let Some(item_compound) = stack.to_nbt() else {
+            let Some(item_compound) = stack.to_template_nbt() else {
                 continue;
             };
             let mut entry = NbtCompound::new();
@@ -210,16 +210,6 @@ impl DataComponentImpl for BlockStateImpl {
         }
         NbtTag::Compound(compound)
     }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        let mut props = self.properties.to_vec();
-        props.sort_by(|a, b| a.0.cmp(&b.0));
-        for (k, v) in props {
-            digest.update(k.as_ref().as_bytes());
-            digest.update(v.as_ref().as_bytes());
-        }
-        digest.finalize() as i32
-    }
     default_impl!(BlockState);
 }
 
@@ -263,7 +253,9 @@ impl DataComponentImpl for ContainerLootImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
         compound.put_string("loot_table", self.loot_table.clone());
-        compound.put_long("seed", self.seed);
+        if self.seed != 0 {
+            compound.put_long("seed", self.seed);
+        }
         NbtTag::Compound(compound)
     }
     default_impl!(ContainerLoot);
@@ -286,31 +278,42 @@ impl std::fmt::Debug for SulfurCubeContentImpl {
 }
 impl SulfurCubeContentImpl {
     pub fn read_data(data: &NbtTag) -> Option<Self> {
-        let compound = data.extract_compound()?;
-        let item = crate::item_stack::ItemStack::read_item_stack(compound)?;
+        let item = crate::item_stack::ItemStack::read_item_stack_template(data)?;
         Some(Self { item })
     }
 }
 impl DataComponentImpl for SulfurCubeContentImpl {
     fn write_data(&self) -> NbtTag {
         // Unsaveable item: empty compound, read back as no component.
-        NbtTag::Compound(self.item.to_nbt().unwrap_or_default())
+        NbtTag::Compound(self.item.to_template_nbt().unwrap_or_default())
     }
     default_impl!(SulfurCubeContent);
 }
 
+/// A line of a sign as the sign block keeps it: the component's JSON, empty for no text.
+#[must_use]
+pub fn sign_line(component: &TextComponent) -> Cow<'static, str> {
+    if *component == TextComponent::text("") {
+        Cow::Borrowed("")
+    } else {
+        Cow::Owned(component.to_json_for_version(&JavaMinecraftVersion::V_26_2))
+    }
+}
+
+/// The saved component of a sign line.
+#[must_use]
+pub fn sign_line_nbt(line: &str) -> NbtTag {
+    serde_json::from_str::<TextComponent>(line).map_or_else(
+        |_| NbtTag::String(line.into()),
+        |component| component.to_nbt_tag_for_version(&JavaMinecraftVersion::V_26_2),
+    )
+}
+
 fn read_sign_messages(list: &[NbtTag]) -> [Cow<'static, str>; 4] {
     std::array::from_fn(|i| {
-        list.get(i)
-            .and_then(|tag| match tag {
-                NbtTag::String(s) => Some(Cow::Owned(s.to_string())),
-                NbtTag::Compound(c) => c
-                    .get_string("text")
-                    .or_else(|| c.get_string("translate"))
-                    .map(|s| Cow::Owned(s.to_string())),
-                _ => None,
-            })
-            .unwrap_or(Cow::Borrowed(""))
+        list.get(i).map_or(Cow::Borrowed(""), |tag| {
+            sign_line(&TextComponent::from_nbt(tag))
+        })
     })
 }
 
@@ -323,18 +326,12 @@ fn write_sign_text(
     let mut compound = NbtCompound::new();
     compound.put_list(
         "messages",
-        messages
-            .iter()
-            .map(|m| NbtTag::String(m.to_string().into()))
-            .collect(),
+        messages.iter().map(|m| sign_line_nbt(m)).collect(),
     );
     if let Some(filtered) = filtered_messages {
         compound.put_list(
             "filtered_messages",
-            filtered
-                .iter()
-                .map(|m| NbtTag::String(m.to_string().into()))
-                .collect(),
+            filtered.iter().map(|m| sign_line_nbt(m)).collect(),
         );
     }
     compound.put_string("color", color.name().to_string());

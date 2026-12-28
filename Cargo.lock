@@ -3295,6 +3295,7 @@ name = "pumpkin-parity"
 version = "0.2.2+26.4-26.70"
 dependencies = [
  "pumpkin-data",
+ "pumpkin-nbt",
  "pumpkin-util",
  "pumpkin-world",
 ]

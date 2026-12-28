@@ -1,8 +1,6 @@
-use super::Digest;
 use crate::data_component_impl::basic::SoundEvent;
 use crate::data_component_impl::{
-    DataComponentImpl, IDSet, IdOr, get_f32_hash, get_i32_hash, get_idor, get_idor_hash,
-    get_idset_hash, get_str_hash, put_idor,
+    DataComponentImpl, IDSet, IdOr, get_idor, put_idor, put_unless_default,
 };
 use crate::effect::StatusEffect;
 use crate::item::Item;
@@ -38,7 +36,7 @@ impl DataComponentImpl for FoodImpl {
         let mut compound = NbtCompound::new();
         compound.put_int("nutrition", self.nutrition);
         compound.put_float("saturation", self.saturation);
-        compound.put_bool("can_always_eat", self.can_always_eat);
+        put_unless_default(&mut compound, "can_always_eat", self.can_always_eat, false);
         NbtTag::Compound(compound)
     }
     default_impl!(Food);
@@ -65,11 +63,12 @@ impl StatusEffectInstance {
     pub fn read_data(nbt: &NbtTag) -> Option<Self> {
         let compound = nbt.extract_compound()?;
         let effect_id = Cow::Owned(compound.get_string("id")?.to_string());
-        let amplifier = compound.get_int("amplifier")?;
-        let duration = compound.get_int("duration")?;
-        let ambient = compound.get_bool("ambient")?;
-        let show_particles = compound.get_bool("show_particles")?;
-        let show_icon = compound.get_bool("show_icon")?;
+        // `ExtraCodecs.UNSIGNED_BYTE`
+        let amplifier = i32::from(compound.get_int("amplifier").unwrap_or(0) as u8);
+        let duration = compound.get_int("duration").unwrap_or(0);
+        let ambient = compound.get_bool("ambient").unwrap_or(false);
+        let show_particles = compound.get_bool("show_particles").unwrap_or(true);
+        let show_icon = compound.get_bool("show_icon").unwrap_or(show_particles);
         Some(Self {
             effect_id,
             amplifier,
@@ -83,23 +82,14 @@ impl StatusEffectInstance {
     pub fn as_nbt(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
         compound.put_string("id", self.effect_id.to_string());
-        compound.put_int("amplifier", self.amplifier);
-        compound.put_int("duration", self.duration);
-        compound.put_bool("ambient", self.ambient);
-        compound.put_bool("show_particles", self.show_particles);
+        if self.amplifier != 0 {
+            compound.put_byte("amplifier", self.amplifier as i8);
+        }
+        put_unless_default(&mut compound, "duration", self.duration, 0);
+        put_unless_default(&mut compound, "ambient", self.ambient, false);
+        put_unless_default(&mut compound, "show_particles", self.show_particles, true);
         compound.put_bool("show_icon", self.show_icon);
         NbtTag::Compound(compound)
-    }
-
-    pub fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&get_str_hash(self.effect_id.as_ref()).to_le_bytes());
-        digest.update(&get_i32_hash(self.amplifier).to_le_bytes());
-        digest.update(&get_i32_hash(self.duration).to_le_bytes());
-        digest.update(&[self.ambient as u8]);
-        digest.update(&[self.show_particles as u8]);
-        digest.update(&[self.show_icon as u8]);
-        digest.finalize() as i32
     }
 }
 
@@ -255,53 +245,29 @@ impl ConsumeEffect {
     }
     pub fn as_nbt(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
-        compound.put_string("type", self.to_str().to_string());
+        compound.put_string("type", format!("minecraft:{}", self.to_str()));
         match self {
             ConsumeEffect::ApplyEffects(data) => {
                 let nbt_arr = data.0.iter().map(|x| x.as_nbt()).collect();
                 compound.put_list("effects", nbt_arr);
-                compound.put_float("probability", data.1);
+                put_unless_default(&mut compound, "probability", data.1, 1.0);
             }
             ConsumeEffect::RemoveEffects(idset) => idset.write(&mut compound, "effects"),
             ConsumeEffect::ClearAllEffects => (),
             ConsumeEffect::TeleportRandomly(dst, directional_particles) => {
-                compound.put_float("diameter", *dst);
-                compound.put_bool("directional_particles", *directional_particles);
+                put_unless_default(&mut compound, "diameter", *dst, 16.0);
+                put_unless_default(
+                    &mut compound,
+                    "directional_particles",
+                    *directional_particles,
+                    true,
+                );
             }
             ConsumeEffect::PlaySound(id_or) => {
                 put_idor(&mut compound, "sound", id_or);
             }
         }
         NbtTag::Compound(compound)
-    }
-    pub fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        match self {
-            ConsumeEffect::ApplyEffects((effects, probability)) => {
-                digest.update(&[1u8]);
-                for effect in effects.iter() {
-                    digest.update(&effect.get_hash().to_le_bytes());
-                }
-                digest.update(&[13u8]);
-                digest.update(&get_f32_hash(*probability).to_le_bytes());
-            }
-            ConsumeEffect::RemoveEffects(idset) => {
-                digest.update(&[2u8]);
-                digest.update(&get_idset_hash(idset).to_le_bytes());
-            }
-            ConsumeEffect::ClearAllEffects => {
-                digest.update(&[3u8]);
-            }
-            ConsumeEffect::TeleportRandomly(dst, _) => {
-                digest.update(&[4u8]);
-                digest.update(&get_f32_hash(*dst).to_le_bytes());
-            }
-            ConsumeEffect::PlaySound(id_or) => {
-                digest.update(&[5u8]);
-                digest.update(&get_idor_hash(id_or).to_le_bytes());
-            }
-        }
-        digest.finalize() as i32
     }
 }
 
@@ -343,16 +309,16 @@ impl ConsumableImpl {
     }
     pub fn read_data(data: &NbtTag) -> Option<Self> {
         let compound = data.extract_compound()?;
-        let consume_seconds = compound.get_float("consume_seconds")?;
+        let consume_seconds = compound.get_float("consume_seconds").unwrap_or(1.6);
         let animation = compound
-            .get_string("animation")?
-            .parse::<ConsumeAnimation>()
+            .get_string("animation")
+            .map_or(Ok(ConsumeAnimation::Eat), str::parse)
             .ok()?;
         let sound_event = compound
             .get("sound")
             .is_some()
             .then(|| get_idor(compound, "sound", Sound::EntityGenericEat));
-        let consume_particles = compound.get_bool("has_consume_particles").unwrap_or(false);
+        let consume_particles = compound.get_bool("has_consume_particles").unwrap_or(true);
         let opt_list = compound.get_list("on_consume_effects");
         let effects: Cow<'static, [ConsumeEffect]> = if let Some(effect_list) = opt_list {
             effect_list
@@ -374,30 +340,24 @@ impl ConsumableImpl {
 impl DataComponentImpl for ConsumableImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
-        compound.put_float("consume_seconds", self.consume_seconds);
-        compound.put_string("animation", self.animation.to_str().to_string());
+        put_unless_default(&mut compound, "consume_seconds", self.consume_seconds, 1.6);
+        if self.animation != ConsumeAnimation::Eat {
+            compound.put_string("animation", self.animation.to_str().to_string());
+        }
         if let Some(sound_event) = &self.sound_event {
             put_idor(&mut compound, "sound", sound_event);
         }
-        compound.put_bool("has_consume_particles", self.consume_particles);
-        let nbt_vec = self.effects.iter().map(|x| x.as_nbt()).collect();
-        compound.put_list("on_consume_effects", nbt_vec);
+        put_unless_default(
+            &mut compound,
+            "has_consume_particles",
+            self.consume_particles,
+            true,
+        );
+        if !self.effects.is_empty() {
+            let nbt_vec = self.effects.iter().map(|x| x.as_nbt()).collect();
+            compound.put_list("on_consume_effects", nbt_vec);
+        }
         NbtTag::Compound(compound)
-    }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&[2u8]);
-        digest.update(&get_f32_hash(self.consume_seconds).to_le_bytes());
-        digest.update(&get_i32_hash(self.animation as i32).to_le_bytes());
-        if let Some(sound_event) = &self.sound_event {
-            digest.update(&get_idor_hash(sound_event).to_be_bytes());
-        }
-        digest.update(&[self.consume_particles as u8]);
-        for effect in self.effects.iter() {
-            digest.update(&effect.get_hash().to_le_bytes());
-        }
-        digest.update(&[3u8]);
-        digest.finalize() as i32
     }
     default_impl!(Consumable);
 }
@@ -447,16 +407,20 @@ impl UseEffectsImpl {
 impl DataComponentImpl for UseEffectsImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
-        compound.put_bool("can_sprint", self.can_sprint);
-        compound.put_bool("interact_vibrations", self.interact_vibrations);
-        compound.put_float("speed_multiplier", self.speed_multiplier);
+        put_unless_default(&mut compound, "can_sprint", self.can_sprint, false);
+        put_unless_default(
+            &mut compound,
+            "interact_vibrations",
+            self.interact_vibrations,
+            true,
+        );
+        put_unless_default(
+            &mut compound,
+            "speed_multiplier",
+            self.speed_multiplier,
+            0.2,
+        );
         NbtTag::Compound(compound)
-    }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&[self.can_sprint as u8, self.interact_vibrations as u8]);
-        digest.update(&get_f32_hash(self.speed_multiplier).to_le_bytes());
-        digest.finalize() as i32
     }
     default_impl!(UseEffects);
 }
@@ -545,9 +509,6 @@ impl DataComponentImpl for VillagerFoodImpl {
         compound.put_int("nutrition", self.nutrition);
         NbtTag::Compound(compound)
     }
-    fn get_hash(&self) -> i32 {
-        get_i32_hash(self.nutrition) as i32
-    }
     default_impl!(VillagerFood);
 }
 
@@ -582,14 +543,6 @@ impl DataComponentImpl for UseCooldownImpl {
         }
         NbtTag::Compound(compound)
     }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        digest.update(&get_f32_hash(self.seconds).to_le_bytes());
-        if let Some(group) = &self.cooldown_group {
-            digest.update(&get_str_hash(group).to_le_bytes());
-        }
-        digest.finalize() as i32
-    }
     default_impl!(UseCooldown);
 }
 impl Eq for UseCooldownImpl {}
@@ -609,12 +562,24 @@ pub struct PotionContentsImpl {
 }
 impl PotionContentsImpl {
     pub fn read_data(tag: &NbtTag) -> Option<Self> {
+        let potion_by_name = |name: &str| {
+            let name = name.strip_prefix("minecraft:").unwrap_or(name);
+            crate::potion::Potion::from_name(name).map(|p| p.id as i32)
+        };
+        // Vanilla also takes the id of a potion alone.
+        if let NbtTag::String(name) = tag {
+            return Some(Self {
+                potion_id: Some(potion_by_name(name)?),
+                custom_color: None,
+                custom_effects: Vec::new(),
+                custom_name: None,
+            });
+        }
         let compound = tag.extract_compound()?;
         let potion_id = if let Some(id) = compound.get_int("potion") {
             Some(id)
         } else if let Some(name) = compound.get_string("potion") {
-            let name = name.strip_prefix("minecraft:").unwrap_or(name);
-            crate::potion::Potion::from_name(name).map(|p| p.id as i32)
+            potion_by_name(name)
         } else {
             None
         };
@@ -624,24 +589,7 @@ impl PotionContentsImpl {
             .get_list("custom_effects")
             .map(|list| {
                 list.iter()
-                    .filter_map(|item| {
-                        let effect_tag = item.extract_compound()?;
-                        let id: Cow<'static, str> =
-                            Cow::Owned(effect_tag.get_string("id")?.to_string());
-                        let amplifier = effect_tag.get_int("amplifier").unwrap_or(0);
-                        let duration = effect_tag.get_int("duration").unwrap_or(0);
-                        let ambient = effect_tag.get_bool("ambient").unwrap_or(false);
-                        let show_particles = effect_tag.get_bool("show_particles").unwrap_or(true);
-                        let show_icon = effect_tag.get_bool("show_icon").unwrap_or(show_particles);
-                        Some(StatusEffectInstance {
-                            effect_id: id,
-                            amplifier,
-                            duration,
-                            ambient,
-                            show_particles,
-                            show_icon,
-                        })
-                    })
+                    .filter_map(StatusEffectInstance::read_data)
                     .collect::<Vec<_>>()
             })
             .unwrap_or_default();
@@ -671,45 +619,18 @@ impl DataComponentImpl for PotionContentsImpl {
             compound.put_int("custom_color", color);
         }
         if !self.custom_effects.is_empty() {
-            let mut effects_list = Vec::new();
-            for effect in &self.custom_effects {
-                let mut effect_compound = NbtCompound::new();
-                effect_compound.put_string("id", effect.effect_id.to_string());
-                effect_compound.put_int("amplifier", effect.amplifier);
-                effect_compound.put_int("duration", effect.duration);
-                effect_compound.put_byte("ambient", effect.ambient as i8);
-                effect_compound.put_byte("show_particles", effect.show_particles as i8);
-                effect_compound.put_byte("show_icon", effect.show_icon as i8);
-                effects_list.push(NbtTag::Compound(effect_compound));
-            }
-            compound.put("custom_effects", NbtTag::List(effects_list));
+            compound.put_list(
+                "custom_effects",
+                self.custom_effects
+                    .iter()
+                    .map(StatusEffectInstance::as_nbt)
+                    .collect(),
+            );
         }
         if let Some(name) = &self.custom_name {
             compound.put_string("custom_name", name.clone());
         }
         NbtTag::Compound(compound)
-    }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        if let Some(id) = self.potion_id {
-            digest.update(&[1u8]);
-            digest.update(&get_i32_hash(id).to_le_bytes());
-        }
-        if let Some(color) = self.custom_color {
-            digest.update(&[2u8]);
-            digest.update(&get_i32_hash(color).to_le_bytes());
-        }
-        if let Some(name) = &self.custom_name {
-            digest.update(&[3u8]);
-            digest.update(&get_str_hash(name).to_le_bytes());
-        }
-        if !self.custom_effects.is_empty() {
-            digest.update(&[4u8]);
-            for effect in &self.custom_effects {
-                digest.update(&effect.get_hash().to_le_bytes());
-            }
-        }
-        digest.finalize() as i32
     }
     default_impl!(PotionContents);
 }
@@ -726,9 +647,6 @@ impl PotionDurationScaleImpl {
 impl DataComponentImpl for PotionDurationScaleImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::Float(self.scale)
-    }
-    fn get_hash(&self) -> i32 {
-        get_f32_hash(self.scale) as i32
     }
     default_impl!(PotionDurationScale);
 }
@@ -808,19 +726,12 @@ impl DataComponentImpl for SuspiciousStewEffectsImpl {
                 .map(|effect| {
                     let mut nbt = NbtCompound::new();
                     nbt.put_string("id", effect.effect.to_string());
-                    nbt.put_int("duration", effect.duration);
+                    // Vanilla leaves out `SuspiciousStewEffects.DEFAULT_DURATION`.
+                    put_unless_default(&mut nbt, "duration", effect.duration, 160);
                     NbtTag::Compound(nbt)
                 })
                 .collect(),
         )
-    }
-    fn get_hash(&self) -> i32 {
-        let mut digest = Digest::new();
-        for effect in self.effects.iter() {
-            digest.update(&get_str_hash(&effect.effect).to_le_bytes());
-            digest.update(&get_i32_hash(effect.duration).to_le_bytes());
-        }
-        digest.finalize() as i32
     }
     default_impl!(SuspiciousStewEffects);
 }

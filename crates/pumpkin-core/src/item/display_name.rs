@@ -16,10 +16,9 @@ pub fn hover_name(stack: &ItemStack) -> TextComponent {
     {
         return TextComponent::text(book.title.clone());
     }
-    stack.get_data_component::<ItemNameImpl>().map_or_else(
-        || stack.item.translated_name(),
-        |name| TextComponent::translate(name.name.to_string(), []),
-    )
+    stack
+        .get_data_component::<ItemNameImpl>()
+        .map_or_else(|| stack.item.translated_name(), ItemNameImpl::component)
 }
 
 /// Vanilla `ItemStack.getDisplayName`: the name in square brackets, in the rarity's color,

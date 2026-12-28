@@ -1,14 +1,18 @@
 //! Block states, blocks, items, entities, enchantments and biomes.
 
+use std::io::Cursor;
+
 use pumpkin_data::{
     Block, BlockDirection, BlockState, BlockStateId, Enchantment,
     biome::Biome,
     block_rotation::{Mirror, Rotation},
     block_state::PistonBehavior,
-    data_component_impl::attribute_from_name,
+    data_component::DataComponent,
+    data_component_impl::{attribute_from_name, read_data},
     entity::EntityType,
     item::Item,
 };
+use pumpkin_nbt::{deserializer::NbtReadHelperJava, tag::NbtTag};
 use pumpkin_util::math::{boundingbox::BoundingBox, position::BlockPos};
 use pumpkin_world::lighting::engine::uses_shape_for_light_occlusion;
 
@@ -187,8 +191,31 @@ fn entity_answer(name: &str, entity: &'static EntityType) -> Option<String> {
     })
 }
 
+/// Reads the component from its saved data (hexadecimal NBT), then hashes or saves it.
+fn component_answer(name: &str, component: &str, saved: &str) -> Option<String> {
+    let component = DataComponent::try_from_name(&format!("minecraft:{component}"))?;
+    let bytes: Vec<u8> = (0..saved.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&saved[i..i + 2], 16))
+        .collect::<Result<_, _>>()
+        .ok()?;
+    let data = NbtTag::deserialize(&mut NbtReadHelperJava::new(Cursor::new(bytes))).ok()?;
+    let Some(value) = read_data(component, &data) else {
+        return Some("cannot read".to_owned());
+    };
+    Some(match name {
+        "component_hash" => value.get_hash().to_string(),
+        "component_saved" if value.write_data() == data => "same".to_owned(),
+        "component_saved" => format!("{:?}", value.write_data()),
+        _ => return None,
+    })
+}
+
 fn other_answer(name: &str, a: &Args) -> Option<String> {
     let id = a.text(0);
+    if name.starts_with("component_") {
+        return component_answer(name, id, a.text(1));
+    }
     let enchantment = || {
         Enchantment::built_in_from_name(id)
             .or_else(|| Enchantment::built_in_from_name(&format!("minecraft:{id}")))

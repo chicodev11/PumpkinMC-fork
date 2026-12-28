@@ -1,23 +1,35 @@
 import com.google.common.hash.HashCode;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.DynamicOps;
 import java.io.BufferedWriter;
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.TreeMap;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.SectionPos;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.TypedDataComponent;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.util.HashOps;
 import net.minecraft.util.Mth;
@@ -71,6 +83,7 @@ public final class Golden {
             blockStates();
             blocks();
             items(registries);
+            if (args.length > 1) components(registries, Path.of(args[1]));
             entities();
             enchantments(registries);
             biomes(registries);
@@ -299,6 +312,47 @@ public final class Golden {
                 if (c.type().codec() != null) line("item_component_hash", id + " " + name, c.encodeValue(ops).getOrThrow().asInt());
             });
         }
+    }
+
+    /** The component values of {@code components.txt} as written there and as vanilla saves them. */
+    private static void components(HolderLookup.Provider registries, Path samples) throws IOException {
+        DynamicOps<Tag> nbt = registries.createSerializationContext(NbtOps.INSTANCE);
+        DynamicOps<HashCode> hash = registries.createSerializationContext(HashOps.CRC32C_INSTANCE);
+        for (Item item : BuiltInRegistries.ITEM)
+            for (TypedDataComponent<?> c : item.components())
+                if (c.type().codec() != null) component(BuiltInRegistries.DATA_COMPONENT_TYPE.getKey(c.type()).getPath(), c.type(), c.encodeValue(nbt).getOrThrow(), nbt, hash);
+        for (String sample : Files.readAllLines(samples)) {
+            String name = sample.substring(0, sample.indexOf('|'));
+            try {
+                Tag input = TagParser.create(NbtOps.INSTANCE).parseFully(sample.substring(name.length() + 1));
+                component(name, BuiltInRegistries.DATA_COMPONENT_TYPE.getValue(Identifier.withDefaultNamespace(name)), input, nbt, hash);
+            } catch (RuntimeException | CommandSyntaxException e) {
+                System.err.println("sample " + sample + ": " + e);
+            }
+        }
+    }
+
+    private static final Set<String> SAVED = new HashSet<>();
+    private static final Set<String> READ = new HashSet<>();
+
+    private static <T> void component(String name, DataComponentType<T> type, Tag input, DynamicOps<Tag> nbt, DynamicOps<HashCode> hash) throws IOException {
+        var read = type.codecOrThrow().parse(nbt, input);
+        if (read.isError()) {
+            System.err.println("sample " + name + " " + input + ": " + read.error().get().message());
+            return;
+        }
+        T value = read.getOrThrow();
+        int expected = type.codecOrThrow().encodeStart(hash, value).getOrThrow().asInt();
+        Tag saved = type.codecOrThrow().encodeStart(nbt, value).getOrThrow();
+        if (READ.add(name + input)) line("component_hash", name + " " + hex(input), expected);
+        // The last argument is only there to be read.
+        if (SAVED.add(name + saved)) line("component_saved", name + " " + hex(saved) + " " + saved.toString().replaceAll("[\t\n]", " "), "same");
+    }
+
+    private static String hex(Tag tag) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        NbtIo.writeAnyTag(tag, new DataOutputStream(bytes));
+        return HexFormat.of().formatHex(bytes.toByteArray());
     }
 
     @SuppressWarnings("unchecked")

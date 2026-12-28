@@ -38,7 +38,8 @@ The report matches classes by name and only knows what the scenario reached. "No
 ## parity: the same results
 
 ```
-cd <vanilla> && java -cp "lib/*" <repository>/tools/pumpkin-parity/Golden.java golden.txt
+cd <vanilla> && java -cp "lib/*" <repository>/tools/pumpkin-parity/Golden.java golden.txt \
+  <repository>/tools/pumpkin-parity/components.txt
 cargo run -p pumpkin-parity -- <vanilla>/golden.txt [name filter]
 ```
 
@@ -48,6 +49,7 @@ all differences. To add a function: one `line(...)` in `Golden.java`, one arm in
 
 Known differences:
 
-- `item_component_hash`: many components have no hash yet or a wrong one (`DataComponentImpl::get_hash`).
+- `component_hash`, `component_saved`: the `filtered` texts of books and the string form of `nbt` in
+  `can_break` and `can_place_on`. A potion effect's `hidden_effect` is not kept either.
 - `random_*`: `nextGaussian` can differ in the last bit, about once in some thousand draws. Java's
   `Math.log` is its own implementation, Rust uses the platform's.

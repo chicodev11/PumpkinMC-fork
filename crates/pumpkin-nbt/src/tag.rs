@@ -602,6 +602,12 @@ impl From<&[i8]> for NbtTag {
     }
 }
 
+impl From<i32> for NbtTag {
+    fn from(value: i32) -> Self {
+        Self::Int(value)
+    }
+}
+
 impl From<f32> for NbtTag {
     fn from(value: f32) -> Self {
         Self::Float(value)

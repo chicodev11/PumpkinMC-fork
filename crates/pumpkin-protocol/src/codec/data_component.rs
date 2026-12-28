@@ -416,10 +416,8 @@ impl DataComponentCodec<Self> for LoreImpl {
 
 impl DataComponentCodec<Self> for ItemNameImpl {
     fn serialize(&self, seq: &mut impl NetworkWriteExt) -> Result<(), WritingError> {
-        let mut name = pumpkin_nbt::compound::NbtCompound::new();
-        name.put_string("translate", self.name.to_string());
         let mut bytes = Vec::new();
-        NbtTag::Compound(name)
+        self.write_data()
             .serialize(&mut NbtWriteHelperJava::new(&mut bytes))
             .map_err(|error| WritingError::Message(error.to_string()))?;
         seq.write_slice(&bytes)
@@ -427,19 +425,9 @@ impl DataComponentCodec<Self> for ItemNameImpl {
 
     fn deserialize(seq: &mut impl NetworkReadExt) -> Result<Self, ReadingError> {
         let tag = seq.get_nbt_with_version(&pumpkin_util::version::JavaMinecraftVersion::V_26_3)?;
-        let name = match tag {
-            Some(NbtTag::Compound(c)) => c
-                .get_string("translate")
-                .or_else(|| c.get_string("text"))
-                .unwrap_or("")
-                .to_string(),
-            Some(NbtTag::String(s)) => s.to_string(),
-            Some(t) => pumpkin_util::text::TextComponent::from_nbt(&t).get_text(),
-            None => String::new(),
-        };
-        Ok(Self {
-            name: Cow::Owned(name),
-        })
+        tag.as_ref()
+            .and_then(Self::read_data)
+            .ok_or_else(|| ReadingError::Message("Invalid item name".to_string()))
     }
 }
 
@@ -1735,10 +1723,45 @@ fn serialize_adventure_predicate(
         } else {
             seq.write_bool(false)?;
         }
-        seq.write_bool(false)?;
-        seq.write_bool(false)?;
+        serialize_state_predicate(c.get_compound("state"), seq)?;
+        if let Some(nbt) = c.get_compound("nbt") {
+            seq.write_bool(true)?;
+            seq.write_nbt(NbtTag::Compound(nbt.clone()))?;
+        } else {
+            seq.write_bool(false)?;
+        }
         seq.write_var_int(&VarInt(0))?;
         seq.write_var_int(&VarInt(0))?;
+    }
+    Ok(())
+}
+
+/// Vanilla `StatePropertiesPredicate.STREAM_CODEC`, optional: a property's exact value or a range.
+fn serialize_state_predicate(
+    state: Option<&pumpkin_nbt::compound::NbtCompound>,
+    seq: &mut impl NetworkWriteExt,
+) -> Result<(), WritingError> {
+    seq.write_bool(state.is_some())?;
+    let Some(state) = state else {
+        return Ok(());
+    };
+    seq.write_var_int(&VarInt::from(state.child_tags.len() as i32))?;
+    for (property, matcher) in &state.child_tags {
+        seq.write_string(property)?;
+        let exact = matcher.extract_string();
+        seq.write_bool(exact.is_some())?;
+        if let Some(exact) = exact {
+            seq.write_string(exact)?;
+            continue;
+        }
+        let range = matcher.extract_compound();
+        for bound in ["min", "max"] {
+            let bound = range.and_then(|range| range.get_string(bound));
+            seq.write_bool(bound.is_some())?;
+            if let Some(bound) = bound {
+                seq.write_string(bound)?;
+            }
+        }
     }
     Ok(())
 }
@@ -1756,24 +1779,26 @@ fn deserialize_adventure_predicate(seq: &mut impl NetworkReadExt) -> Result<NbtT
         let has_props = seq.get_bool()?;
         if has_props {
             let props_len = seq.get_var_int()?.0;
+            let mut state = pumpkin_nbt::compound::NbtCompound::new();
             for _ in 0..props_len {
-                let _ = seq.get_str()?;
-                let is_exact = seq.get_bool()?;
-                if is_exact {
-                    let _ = seq.get_str()?;
+                let property = seq.get_str()?.to_string();
+                if seq.get_bool()? {
+                    state.put_string(&property, seq.get_str()?.to_string());
                 } else {
-                    if seq.get_bool()? {
-                        let _ = seq.get_str()?;
+                    let mut range = pumpkin_nbt::compound::NbtCompound::new();
+                    for bound in ["min", "max"] {
+                        if seq.get_bool()? {
+                            range.put_string(bound, seq.get_str()?.to_string());
+                        }
                     }
-                    if seq.get_bool()? {
-                        let _ = seq.get_str()?;
-                    }
+                    state.put_compound(&property, range);
                 }
             }
+            comp.put_compound("state", state);
         }
         let has_nbt = seq.get_bool()?;
-        if has_nbt {
-            let _ = seq.get_nbt_with_version(&JavaMinecraftVersion::V_26_3)?;
+        if has_nbt && let Some(nbt) = seq.get_nbt_with_version(&JavaMinecraftVersion::V_26_3)? {
+            comp.put("nbt", nbt);
         }
         let exact_len = seq.get_var_int()?.0;
         for _ in 0..exact_len {
@@ -3467,12 +3492,12 @@ fn serialize_sign_messages(
     seq: &mut impl NetworkWriteExt,
 ) -> Result<(), WritingError> {
     for msg in messages {
-        seq.write_nbt(NbtTag::String(msg.to_string().into()))?;
+        seq.write_nbt(sign_line_nbt(msg))?;
     }
     if let Some(filtered) = filtered_messages {
         seq.write_bool(true)?;
         for msg in filtered {
-            seq.write_nbt(NbtTag::String(msg.to_string().into()))?;
+            seq.write_nbt(sign_line_nbt(msg))?;
         }
     } else {
         seq.write_bool(false)?;
@@ -3500,7 +3525,7 @@ fn deserialize_sign_messages(
     for slot in &mut messages {
         let tag = seq.get_nbt_with_version(&JavaMinecraftVersion::V_26_3)?;
         if let Some(t) = tag {
-            *slot = Cow::Owned(pumpkin_util::text::TextComponent::from_nbt(&t).get_text());
+            *slot = sign_line(&pumpkin_util::text::TextComponent::from_nbt(&t));
         }
     }
     let filtered_messages = if seq.get_bool()? {
@@ -3513,7 +3538,7 @@ fn deserialize_sign_messages(
         for slot in &mut filtered {
             let tag = seq.get_nbt_with_version(&JavaMinecraftVersion::V_26_3)?;
             if let Some(t) = tag {
-                *slot = Cow::Owned(pumpkin_util::text::TextComponent::from_nbt(&t).get_text());
+                *slot = sign_line(&pumpkin_util::text::TextComponent::from_nbt(&t));
             }
         }
         Some(filtered)
@@ -3592,33 +3617,25 @@ impl DataComponentCodec<Self> for CushionColorImpl {
 
 impl DataComponentCodec<Self> for CompostableImpl {
     fn serialize(&self, seq: &mut impl NetworkWriteExt) -> Result<(), WritingError> {
-        let layers = match self.chance {
-            0.3 => "minecraft:compostable/low",
-            0.5 => "minecraft:compostable/low_medium",
-            0.65 => "minecraft:compostable/medium",
-            0.85 => "minecraft:compostable/medium_high",
-            _ => "minecraft:compostable/always_add_one",
-        };
-        seq.write_bool(false)?;
-        seq.write_string(layers)
+        match &self.layers {
+            IntProvider::Id(id) => {
+                seq.write_bool(false)?;
+                seq.write_string(id)
+            }
+            IntProvider::Inline(layers) => {
+                seq.write_bool(true)?;
+                seq.write_i32(*layers)
+            }
+        }
     }
 
     fn deserialize(seq: &mut impl NetworkReadExt) -> Result<Self, ReadingError> {
-        let is_direct = seq.get_bool()?;
-        let chance = if is_direct {
-            let val = seq.get_i32()?;
-            if val > 0 { 1.0 } else { 0.3 }
+        let layers = if seq.get_bool()? {
+            IntProvider::Inline(seq.get_i32()?)
         } else {
-            let key = seq.get_str()?;
-            match key.strip_prefix("minecraft:").unwrap_or(&key) {
-                "compostable/low" => 0.3,
-                "compostable/low_medium" => 0.5,
-                "compostable/medium" => 0.65,
-                "compostable/medium_high" => 0.85,
-                _ => 1.0,
-            }
+            IntProvider::Id(Cow::Owned(seq.get_str()?.to_string()))
         };
-        Ok(Self { chance })
+        Ok(Self { layers })
     }
 }
 

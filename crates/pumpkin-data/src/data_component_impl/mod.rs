@@ -10,33 +10,15 @@ use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
 use std::any::Any;
 use std::borrow::Cow;
-
-/// CRC-32C state for vanilla's data component hashes.
-#[derive(Default)]
-pub struct Digest(u32);
-
-impl Digest {
-    #[must_use]
-    pub const fn new() -> Self {
-        Self(0)
-    }
-
-    pub fn update(&mut self, bytes: &[u8]) {
-        self.0 = crc32c::crc32c_append(self.0, bytes);
-    }
-
-    #[must_use]
-    pub const fn finalize(&self) -> u64 {
-        self.0 as u64
-    }
-}
+use std::hash::{Hash, Hasher};
 
 pub trait DataComponentImpl: Send + Sync {
     fn write_data(&self) -> NbtTag {
         NbtTag::End
     }
+    /// The hash clients send for this component (vanilla `HashedPatchMap`).
     fn get_hash(&self) -> i32 {
-        0
+        hash::component_hash(self.get_self_enum(), &self.write_data())
     }
     /// make sure other is the same type component, or it will panic
     fn equal(&self, other: &dyn DataComponentImpl) -> bool;
@@ -130,51 +112,29 @@ macro_rules! default_impl {
     };
 }
 
-pub fn get_str_hash(val: &str) -> u32 {
-    let mut digest = Digest::new();
-    digest.update(&[12u8]);
-    digest.update(&(val.len() as u32).to_le_bytes());
-    let byte = val.as_bytes();
-    for i in byte {
-        digest.update(&[*i, 0u8]);
+/// Vanilla `ExtraCodecs.RGB_COLOR_CODEC`: a number or a list of red, green and blue from 0 to 1.
+pub(crate) fn read_rgb_color(data: &NbtTag) -> Option<i32> {
+    let NbtTag::List(channels) = data else {
+        return data.extract_int();
+    };
+    let [red, green, blue] = channels.as_slice() else {
+        return None;
+    };
+    // `ARGB.as8BitChannel`
+    let channel = |tag: &NbtTag| Some((tag.extract_float()? * 255.0).floor() as i32 & 0xFF);
+    Some(0xFF << 24 | channel(red)? << 16 | channel(green)? << 8 | channel(blue)?)
+}
+
+/// Vanilla `optionalFieldOf(name, default)`: the default is left out.
+pub(crate) fn put_unless_default<T: PartialEq + Into<NbtTag>>(
+    compound: &mut NbtCompound,
+    key: &str,
+    value: T,
+    default: T,
+) {
+    if value != default {
+        compound.put(key, value);
     }
-    digest.finalize() as u32
-}
-
-pub fn get_i32_hash(val: i32) -> u32 {
-    let mut digest = Digest::new();
-    digest.update(&[8u8]);
-    digest.update(&val.to_le_bytes());
-    digest.finalize() as u32
-}
-
-pub fn get_f32_hash(val: f32) -> u32 {
-    let mut digest = Digest::new();
-    digest.update(&[7u8]);
-    digest.update(&val.to_bits().to_le_bytes());
-    digest.finalize() as u32
-}
-
-pub fn get_idor_hash(val: &IdOr<basic::SoundEvent>) -> u32 {
-    let mut digest = Digest::new();
-    digest.update(&[6u8]);
-    match val {
-        IdOr::Id(sound) => {
-            digest.update(&[1u8]);
-            digest.update(&get_str_hash(sound.to_name()).to_le_bytes());
-        }
-        IdOr::Value(sound) => {
-            digest.update(&[2u8]);
-            digest.update(&get_str_hash(sound.sound_name.as_str()).to_le_bytes());
-            if let Some(range) = sound.range {
-                digest.update(&[1u8]);
-                digest.update(&get_f32_hash(range).to_le_bytes());
-            } else {
-                digest.update(&[0u8]);
-            }
-        }
-    }
-    digest.finalize() as u32
 }
 
 pub fn put_idor(nbt: &mut NbtCompound, key: &str, val: &IdOr<basic::SoundEvent>) {
@@ -208,24 +168,6 @@ pub fn get_idor(nbt: &NbtCompound, key: &str, default: Sound) -> IdOr<basic::Sou
     } else {
         IdOr::Id(default)
     }
-}
-
-pub fn get_idset_hash<T: IDSetContent>(val: &IDSet<T>) -> u32 {
-    let mut digest = Digest::new();
-    match val {
-        IDSet::Tag(tag) => {
-            digest.update(&[1u8]);
-            digest.update(&get_str_hash(tag).to_le_bytes());
-        }
-        IDSet::IDs(ids) => {
-            digest.update(&[2u8]);
-            for id in ids.iter() {
-                digest.update(&[3u8]);
-                digest.update(&get_i32_hash(id.registry_id() as i32).to_le_bytes());
-            }
-        }
-    }
-    digest.finalize() as u32
 }
 
 pub trait IDSetContent {
@@ -372,10 +314,23 @@ impl IDSetContent for crate::damage::DamageType {
     }
 }
 
-#[derive(Clone, Hash, PartialEq, Debug)]
+#[derive(Clone, PartialEq, Debug)]
 pub enum IDSet<T: IDSetContent + 'static> {
     Tag(Cow<'static, str>),
     IDs(Cow<'static, [&'static T]>),
+}
+
+impl<T: IDSetContent + 'static> Hash for IDSet<T> {
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        match self {
+            Self::Tag(tag) => tag.hash(state),
+            Self::IDs(ids) => {
+                for id in ids.iter() {
+                    id.registry_id().hash(state);
+                }
+            }
+        }
+    }
 }
 
 impl<T: IDSetContent + 'static> IDSet<T> {
@@ -411,11 +366,24 @@ impl<T: IDSetContent + 'static> IDSet<T> {
                 compound.put_string(key, tag);
             }
             Self::IDs(arr) => {
-                let id_vec: Vec<NbtTag> = arr
+                let mut ids: Vec<NbtTag> = arr
                     .iter()
-                    .map(|x| NbtTag::String(x.to_string().into()))
+                    .map(|x| {
+                        let id = x.to_string();
+                        if id.contains(':') {
+                            id
+                        } else {
+                            format!("minecraft:{id}")
+                        }
+                    })
+                    .map(|id| NbtTag::String(id.into()))
                     .collect();
-                compound.put_list(key, id_vec);
+                // Vanilla `HolderSetCodec` writes a single entry without a list.
+                if ids.len() == 1 {
+                    compound.put(key, ids.remove(0));
+                } else {
+                    compound.put_list(key, ids);
+                }
             }
         }
     }
@@ -687,6 +655,7 @@ pub mod book;
 pub mod combat;
 pub mod entity_variant;
 pub mod food;
+mod hash;
 pub mod utility;
 
 // Re-export all component implementations
@@ -874,8 +843,6 @@ mod tests {
 
     #[test]
     fn hash() {
-        assert_eq!(get_str_hash("minecraft:sharpness"), 2734053906u32);
-        assert_eq!(get_i32_hash(3), 3795317917u32);
         assert_eq!(
             EnchantmentsImpl {
                 enchantment: Cow::Borrowed(&[(&crate::Enchantment::SHARPNESS, 2)]),

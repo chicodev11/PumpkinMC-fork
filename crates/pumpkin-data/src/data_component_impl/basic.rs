@@ -1,6 +1,4 @@
-use crate::data_component_impl::{
-    DataComponentImpl, IdOr, get_i32_hash, get_idor_hash, get_str_hash,
-};
+use crate::data_component_impl::{DataComponentImpl, IdOr};
 use crate::sound::Sound;
 use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
@@ -29,9 +27,6 @@ impl DataComponentImpl for CustomDataImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::Compound(self.data.clone())
     }
-    fn get_hash(&self) -> i32 {
-        0
-    }
     default_impl!(CustomData);
 }
 
@@ -47,9 +42,6 @@ impl MaxStackSizeImpl {
 impl DataComponentImpl for MaxStackSizeImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::Int(self.size as i32)
-    }
-    fn get_hash(&self) -> i32 {
-        get_i32_hash(self.size as i32) as i32
     }
     default_impl!(MaxStackSize);
 }
@@ -83,9 +75,6 @@ impl DataComponentImpl for DamageImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::Int(self.damage)
     }
-    fn get_hash(&self) -> i32 {
-        get_i32_hash(self.damage) as i32
-    }
     default_impl!(Damage);
 }
 
@@ -99,9 +88,6 @@ impl UnbreakableImpl {
 impl DataComponentImpl for UnbreakableImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::Compound(NbtCompound::new())
-    }
-    fn get_hash(&self) -> i32 {
-        0
     }
     default_impl!(Unbreakable);
 }
@@ -127,39 +113,52 @@ impl DataComponentImpl for CustomNameImpl {
             .clone()
             .to_nbt_tag_for_version(&pumpkin_util::version::JavaMinecraftVersion::V_26_2)
     }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(self.name.clone().get_text().as_str()) as i32
-    }
     default_impl!(CustomName);
 }
 
+/// `DataComponents.ITEM_NAME`, a component. Nearly every item has a plain translation key.
 #[derive(Clone, Debug, Hash, PartialEq, Eq)]
-pub struct ItemNameImpl {
-    pub name: Cow<'static, str>,
+pub enum ItemNameImpl {
+    Translate(Cow<'static, str>),
+    Component(TextComponent),
 }
 impl ItemNameImpl {
     pub fn read_data(data: &NbtTag) -> Option<Self> {
-        let name = match data {
-            NbtTag::String(name) => name.to_string(),
-            NbtTag::Compound(component) => component
-                .get_string("translate")
-                .or_else(|| component.get_string("text"))?
-                .to_owned(),
-            _ => return None,
-        };
-        Some(Self {
-            name: Cow::Owned(name),
-        })
+        match data {
+            NbtTag::Compound(component) if component.child_tags.len() == 1 => {
+                Some(component.get_string("translate").map_or_else(
+                    || Self::Component(TextComponent::from_nbt(data)),
+                    |key| Self::Translate(Cow::Owned(key.to_owned())),
+                ))
+            }
+            NbtTag::String(_) | NbtTag::Compound(_) | NbtTag::List(_) => {
+                Some(Self::Component(TextComponent::from_nbt(data)))
+            }
+            _ => None,
+        }
+    }
+
+    #[must_use]
+    #[expect(deprecated, reason = "the key is only known at run time")]
+    pub fn component(&self) -> TextComponent {
+        match self {
+            Self::Translate(key) => TextComponent::translate(key.to_string(), []),
+            Self::Component(component) => component.clone(),
+        }
     }
 }
 impl DataComponentImpl for ItemNameImpl {
     fn write_data(&self) -> NbtTag {
-        let mut component = NbtCompound::new();
-        component.put_string("translate", self.name.to_string());
-        NbtTag::Compound(component)
-    }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(&self.name) as i32
+        match self {
+            Self::Translate(key) => {
+                let mut component = NbtCompound::new();
+                component.put_string("translate", key.to_string());
+                NbtTag::Compound(component)
+            }
+            Self::Component(component) => component
+                .clone()
+                .to_nbt_tag_for_version(&pumpkin_util::version::JavaMinecraftVersion::V_26_2),
+        }
     }
     default_impl!(ItemName);
 }
@@ -178,9 +177,6 @@ impl ItemModelImpl {
 impl DataComponentImpl for ItemModelImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::String(self.id.clone().into_owned().into())
-    }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(self.id.as_ref()) as i32
     }
     default_impl!(ItemModel);
 }
@@ -207,12 +203,6 @@ impl DataComponentImpl for DispenseBehaviorImpl {
         match self {
             Self::Reference(id) => NbtTag::String(id.as_ref().into()),
             Self::Direct(list) => list.clone(),
-        }
-    }
-    fn get_hash(&self) -> i32 {
-        match self {
-            Self::Reference(id) => get_str_hash(id.as_ref()) as i32,
-            Self::Direct(_) => 0,
         }
     }
     default_impl!(DispenseBehavior);
@@ -332,10 +322,6 @@ impl DataComponentImpl for RarityImpl {
         NbtTag::String(self.rarity.to_name().into())
     }
 
-    fn get_hash(&self) -> i32 {
-        crate::data_component_impl::get_i32_hash(self.rarity.to_id()) as i32
-    }
-
     default_impl!(Rarity);
 }
 
@@ -384,25 +370,33 @@ impl CustomModelDataImpl {
 impl DataComponentImpl for CustomModelDataImpl {
     fn write_data(&self) -> NbtTag {
         let mut compound = NbtCompound::new();
-        compound.put_list(
-            "floats",
-            self.floats.iter().map(|f| NbtTag::Float(*f)).collect(),
-        );
-        compound.put_list(
-            "flags",
-            self.flags.iter().map(|b| NbtTag::Byte(*b as i8)).collect(),
-        );
-        compound.put_list(
-            "strings",
-            self.strings
-                .iter()
-                .map(|s| NbtTag::String(s.clone().into()))
-                .collect(),
-        );
-        compound.put_list(
-            "colors",
-            self.colors.iter().map(|c| NbtTag::Int(*c)).collect(),
-        );
+        if !self.floats.is_empty() {
+            compound.put_list(
+                "floats",
+                self.floats.iter().map(|f| NbtTag::Float(*f)).collect(),
+            );
+        }
+        if !self.flags.is_empty() {
+            compound.put_list(
+                "flags",
+                self.flags.iter().map(|b| NbtTag::Byte(*b as i8)).collect(),
+            );
+        }
+        if !self.strings.is_empty() {
+            compound.put_list(
+                "strings",
+                self.strings
+                    .iter()
+                    .map(|s| NbtTag::String(s.clone().into()))
+                    .collect(),
+            );
+        }
+        if !self.colors.is_empty() {
+            compound.put_list(
+                "colors",
+                self.colors.iter().map(|c| NbtTag::Int(*c)).collect(),
+            );
+        }
         NbtTag::Compound(compound)
     }
     default_impl!(CustomModelData);
@@ -516,9 +510,6 @@ impl DataComponentImpl for TooltipStyleImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::String(self.id.clone().into())
     }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(&self.id) as i32
-    }
     default_impl!(TooltipStyle);
 }
 
@@ -537,9 +528,6 @@ impl DataComponentImpl for NoteBlockSoundImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::String(self.sound.clone().into())
     }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(&self.sound) as i32
-    }
     default_impl!(NoteBlockSound);
 }
 
@@ -557,9 +545,6 @@ impl BaseColorImpl {
 impl DataComponentImpl for BaseColorImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::String(self.color.clone().into())
-    }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(&self.color) as i32
     }
     default_impl!(BaseColor);
 }
@@ -584,9 +569,6 @@ impl DataComponentImpl for InstrumentImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::String(self.instrument.to_string().into())
     }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(&self.instrument) as i32
-    }
     default_impl!(Instrument);
 }
 
@@ -604,9 +586,6 @@ impl ProvidesTrimMaterialImpl {
 impl DataComponentImpl for ProvidesTrimMaterialImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::String(self.material.to_string().into())
-    }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(&self.material) as i32
     }
     default_impl!(ProvidesTrimMaterial);
 }
@@ -626,9 +605,6 @@ impl DataComponentImpl for ProvidesBannerPatternsImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::String(self.key.to_string().into())
     }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(&self.key) as i32
-    }
     default_impl!(ProvidesBannerPatterns);
 }
 
@@ -646,9 +622,6 @@ impl ProvidesPotteryPatternImpl {
 impl DataComponentImpl for ProvidesPotteryPatternImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::String(self.pattern.to_string().into())
-    }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(&self.pattern) as i32
     }
     default_impl!(ProvidesPotteryPattern);
 }
@@ -672,9 +645,6 @@ impl CushionColorImpl {
 impl DataComponentImpl for CushionColorImpl {
     fn write_data(&self) -> NbtTag {
         NbtTag::String(self.color.name().into())
-    }
-    fn get_hash(&self) -> i32 {
-        get_str_hash(self.color.name()) as i32
     }
     default_impl!(CushionColor);
 }
@@ -961,9 +931,6 @@ impl DataComponentImpl for BreakSoundImpl {
                 NbtTag::Compound(compound)
             }
         }
-    }
-    fn get_hash(&self) -> i32 {
-        get_idor_hash(&self.sound) as i32
     }
     default_impl!(BreakSound);
 }
