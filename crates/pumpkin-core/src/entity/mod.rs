@@ -11,7 +11,7 @@ use crate::{
     server::Server,
     world::{
         World,
-        portal::{NetherPortal, PortalProcessor, PortalType, SourcePortalInfo},
+        portal::{PortalProcessor, PortalSearchResult, PortalType, SourcePortalInfo},
     },
 };
 use arc_swap::ArcSwap;
@@ -4927,6 +4927,12 @@ impl Entity {
                         .teleport_world(dest_world.clone(), teleport_pos, yaw_val, pitch)
                         .await;
                 } else {
+                    // Vanilla `Relative.ROTATE_DELTA`: the movement turns with the entity.
+                    if let Some(new_yaw) = yaw_val {
+                        let entity = entity_arc.get_entity();
+                        let turn = (entity.yaw.load() - new_yaw).to_radians();
+                        entity.velocity.store(entity.velocity.load().rotate_y(turn));
+                    }
                     entity_arc.teleport(teleport_pos, yaw_val, pitch, dest_world.clone());
                 }
                 // Another world holds a copy now (vanilla `teleportCrossDimension`
@@ -5011,18 +5017,7 @@ impl Entity {
 
     /// The nether portal around `pos`, which the exit position is relative to.
     fn source_portal_at(world: &World, pos: &BlockPos) -> Option<SourcePortalInfo> {
-        let (block, state) = world.get_block_and_state(pos);
-        if block != &pumpkin_data::Block::NETHER_PORTAL {
-            return None;
-        }
-        let axis = <pumpkin_data::block_properties::NetherPortalLikeProperties as pumpkin_data::block_properties::BlockProperties>::from_state_id(state.id, block).axis;
-        let portal = NetherPortal::get_on_axis(world, pos, axis)?;
-        portal.was_already_valid().then(|| SourcePortalInfo {
-            lower_corner: portal.lower_corner(),
-            axis: portal.axis(),
-            width: portal.width(),
-            height: portal.height(),
-        })
+        PortalSearchResult::around(world, *pos).map(|portal| SourcePortalInfo::from(&portal))
     }
 
     /// Recursively teleports all passengers (and their passengers) to the destination

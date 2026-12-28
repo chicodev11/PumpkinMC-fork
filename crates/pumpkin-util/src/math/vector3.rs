@@ -122,6 +122,20 @@ impl Vector3<f64> {
         )
     }
 
+    /// Vanilla `Vec3.yRot`.
+    #[must_use]
+    pub fn rotate_y(self, radians: f32) -> Self {
+        let (cos, sin) = (
+            f64::from(super::cos(radians)),
+            f64::from(super::sin(radians)),
+        );
+        Self::new(
+            self.x * cos + self.z * sin,
+            self.y,
+            self.z * cos - self.x * sin,
+        )
+    }
+
     /// Vanilla `Vec3.directionFromRotation`. Its angles are turned by half a circle first, so
     /// the last bits differ from [`Self::view_vector`].
     #[must_use]

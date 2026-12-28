@@ -29,6 +29,27 @@ pub struct PortalSearchResult {
 }
 
 impl PortalSearchResult {
+    /// The largest rectangle of the same portal block around `pos`, whatever its frame looks
+    /// like. `None` when there is no portal block.
+    #[must_use]
+    pub fn around(world: &World, pos: BlockPos) -> Option<Self> {
+        let state_id = world.get_block_state_id(&pos);
+        if Block::from_state_id(state_id) != &Block::NETHER_PORTAL {
+            return None;
+        }
+        let axis = NetherPortalLikeProperties::from_state_id(state_id).axis;
+        let (lower_corner, width, height) =
+            largest_rectangle_around(pos, axis, &|pos: &BlockPos| {
+                world.get_block_state_id(pos) == state_id
+            });
+        Some(Self {
+            lower_corner,
+            axis,
+            width,
+            height,
+        })
+    }
+
     #[must_use]
     pub fn get_teleport_position(&self) -> Vector3<f64> {
         let x = f64::from(self.lower_corner.0.x);
@@ -637,20 +658,7 @@ impl NetherPortal {
 
         // Vanilla `NetherPortalBlock.getExitPortal`: the largest rectangle of that portal state,
         // whether or not its frame is complete.
-        best.map(|(pos, _)| {
-            let state_id = world.get_block_state_id(&pos);
-            let axis = NetherPortalLikeProperties::from_state_id(state_id).axis;
-            let (lower_corner, width, height) =
-                largest_rectangle_around(pos, axis, &|pos: &BlockPos| {
-                    world.get_block_state_id(pos) == state_id
-                });
-            PortalSearchResult {
-                lower_corner,
-                axis,
-                width,
-                height,
-            }
-        })
+        best.and_then(|(pos, _)| PortalSearchResult::around(world, pos))
     }
 
     /// Vanilla `PortalForcer.createPortal`: where to build the exit portal, and whether it is the
