@@ -1,9 +1,12 @@
 use crate::entity::EntityBase;
 use crate::entity::player::Player;
+use pumpkin_data::Block;
+use pumpkin_data::attributes::Attributes;
 use pumpkin_data::damage::DamageType;
 use pumpkin_data::effect::StatusEffect;
+use pumpkin_data::entity::EntityStatus;
+use pumpkin_protocol::bedrock::server::actor_event::ActorEventID;
 use pumpkin_protocol::codec::var_int::VarInt;
-use pumpkin_util::GameMode;
 use std::sync::atomic::{AtomicI32, Ordering};
 
 pub const MAX_AIR: i32 = 300;
@@ -14,128 +17,96 @@ pub const DROWNING_DAMAGE: f32 = 2.0;
 
 pub struct BreathManager {
     pub air_supply: AtomicI32,
-    pub drowning_tick: AtomicI32,
 }
 
 impl Default for BreathManager {
     fn default() -> Self {
         Self {
             air_supply: AtomicI32::new(MAX_AIR),
-            drowning_tick: AtomicI32::new(0),
         }
     }
 }
 
 impl BreathManager {
+    /// The air part of vanilla `LivingEntity.baseTick` for a player.
     pub fn tick(&self, player: &Player) {
-        // Preserve the air restored on death while the player waits to respawn underwater.
-        if player.living_entity.health.load() <= 0.0 {
+        let living = &player.living_entity;
+        if !living.is_alive() {
             return;
         }
-
-        let mode = player.gamemode.load();
-
-        if matches!(mode, GameMode::Creative | GameMode::Spectator) {
-            if self.air_supply.load(Ordering::Relaxed) != MAX_AIR {
-                self.air_supply.store(MAX_AIR, Ordering::Relaxed);
-                self.send_air_supply(player);
-            }
-            self.drowning_tick.store(0, Ordering::Relaxed);
-            return;
-        }
-
-        if !player.world().level_info.load().game_rules.drowning_damage {
-            return;
-        }
-
-        // Vanilla `MobEffectUtil.hasWaterBreathing`: Water Breathing or Conduit Power.
-        if player
-            .living_entity
-            .has_effect(&StatusEffect::WATER_BREATHING)
-            || player
-                .living_entity
-                .has_effect(&StatusEffect::CONDUIT_POWER)
+        let entity = &living.entity;
+        let world = player.world();
+        let air = self.air_supply.load(Ordering::Relaxed);
+        if !entity.is_submerged_in_water()
+            || world.get_block(&entity.get_eye_pos().to_block_pos()) == &Block::BUBBLE_COLUMN
         {
-            if self.air_supply.swap(MAX_AIR, Ordering::Relaxed) != MAX_AIR {
-                self.send_air_supply(player);
-            }
-            self.drowning_tick.store(0, Ordering::Relaxed);
+            self.recover_air(player, air);
             return;
         }
 
-        let in_water = player.get_entity().is_submerged_in_water();
-        let prev = self.air_supply.load(Ordering::Relaxed);
-
-        if in_water {
-            // Vanilla `LivingEntity.decreaseAirSupply`: with `oxygen_bonus` (Respiration) a
-            // tick only costs air with chance 1 / (bonus + 1).
-            let oxygen_bonus = player
-                .living_entity
-                .get_attribute_value(&pumpkin_data::attributes::Attributes::OXYGEN_BONUS);
-            let costs_air =
-                oxygen_bonus <= 0.0 || rand::random::<f64>() < 1.0 / (oxygen_bonus + 1.0);
-            let mut new_air = if costs_air {
-                (prev - AIR_DEPLETION_RATE).max(0)
-            } else {
-                prev
-            };
-            if new_air != prev {
-                let server = player.world().server.upgrade();
-                if let Some(server) = server {
-                    let mut event = crate::plugin::api::events::entity::entity_air_change::EntityAirChangeEvent::new(
-                        player.entity_id(),
-                        new_air,
-                    );
-                    server.plugin_manager.fire_blocking(&server, &mut event);
-                    if event.cancelled || player.living_entity.health.load() <= 0.0 {
-                        return;
-                    }
-                    new_air = event.amount.clamp(0, MAX_AIR);
-                }
-                self.air_supply.store(new_air, Ordering::Relaxed);
-                self.send_air_supply(player);
+        let water_breathing = living.has_effect(&StatusEffect::WATER_BREATHING)
+            || living.has_effect(&StatusEffect::CONDUIT_POWER);
+        let nautilus_breathing = living.has_effect(&StatusEffect::BREATH_OF_THE_NAUTILUS);
+        let invulnerable = player
+            .abilities
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .invulnerable;
+        if !water_breathing && !nautilus_breathing && !invulnerable {
+            // Vanilla `decreaseAirSupply`: with `oxygen_bonus` (Respiration) a tick only costs
+            // air with chance 1 / (bonus + 1).
+            let oxygen_bonus = living.get_attribute_value(&Attributes::OXYGEN_BONUS);
+            if oxygen_bonus <= 0.0 || rand::random::<f64>() < 1.0 / (oxygen_bonus + 1.0) {
+                self.set_air_supply(player, air - AIR_DEPLETION_RATE);
             }
-
-            if new_air <= 0 {
-                let t = self.drowning_tick.fetch_add(1, Ordering::Relaxed) + 1;
-
-                if t >= DROWNING_INTERVAL {
-                    self.drowning_tick.store(0, Ordering::Relaxed);
-                    player
-                        .living_entity
-                        .damage(player, DROWNING_DAMAGE, DamageType::DROWN);
-                }
+            if self.air_supply.load(Ordering::Relaxed) <= -DROWNING_INTERVAL {
+                self.set_air_supply(player, 0);
+                world.send_entity_status(entity, EntityStatus::DrownParticles, ActorEventID::None);
+                living.damage(player, DROWNING_DAMAGE, DamageType::DROWN);
             }
-        } else {
-            let mut new_air = (prev + AIR_RECOVERY_RATE).min(MAX_AIR);
-            if new_air != prev {
-                let server = player.world().server.upgrade();
-                if let Some(server) = server {
-                    let mut event = crate::plugin::api::events::entity::entity_air_change::EntityAirChangeEvent::new(
-                        player.entity_id(),
-                        new_air,
-                    );
-                    server.plugin_manager.fire_blocking(&server, &mut event);
-                    if event.cancelled || player.living_entity.health.load() <= 0.0 {
-                        return;
-                    }
-                    new_air = event.amount.clamp(0, MAX_AIR);
-                }
-                self.air_supply.store(new_air, Ordering::Relaxed);
-                self.send_air_supply(player);
-            }
-            self.drowning_tick.store(0, Ordering::Relaxed);
+        } else if !nautilus_breathing || water_breathing {
+            self.recover_air(player, air);
+        }
+        living.dismount_underwater();
+    }
+
+    fn recover_air(&self, player: &Player, air: i32) {
+        if air < MAX_AIR {
+            self.set_air_supply(player, (air + AIR_RECOVERY_RATE).min(MAX_AIR));
         }
     }
 
+    /// Vanilla `Entity.setAirSupply`, through Bukkit's `EntityAirChangeEvent`.
+    fn set_air_supply(&self, player: &Player, mut air: i32) {
+        if air == self.air_supply.load(Ordering::Relaxed) {
+            return;
+        }
+        if let Some(server) = player.world().server.upgrade() {
+            let mut event =
+                crate::plugin::api::events::entity::entity_air_change::EntityAirChangeEvent::new(
+                    player.entity_id(),
+                    air,
+                );
+            server.plugin_manager.fire_blocking(&server, &mut event);
+            if event.cancelled {
+                return;
+            }
+            air = event.amount;
+        }
+        self.air_supply.store(air, Ordering::Relaxed);
+        self.send_air_supply(player);
+    }
+
     pub fn send_air_supply(&self, player: &Player) {
-        let air = self.air_supply.load(Ordering::Relaxed).clamp(0, MAX_AIR);
+        let air = self.air_supply.load(Ordering::Relaxed);
 
         let mut bedrock_meta =
             pumpkin_protocol::bedrock::client::set_actor_data::SyncedActorDataList::new();
         bedrock_meta.set(
             pumpkin_protocol::bedrock::client::set_actor_data::entity_data_key::AIR_SUPPLY,
-            pumpkin_protocol::bedrock::client::set_actor_data::MetadataValue::Short(air as i16),
+            pumpkin_protocol::bedrock::client::set_actor_data::MetadataValue::Short(
+                air.clamp(0, MAX_AIR) as i16,
+            ),
         );
 
         player.get_entity().set_synced_data(
@@ -148,6 +119,5 @@ impl BreathManager {
     pub fn reset(&self, player: &Player) {
         self.air_supply.store(MAX_AIR, Ordering::Relaxed);
         self.send_air_supply(player);
-        self.drowning_tick.store(0, Ordering::Relaxed);
     }
 }

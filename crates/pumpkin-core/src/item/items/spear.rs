@@ -179,7 +179,7 @@ impl SpearItem {
         base_damage: f32,
         effects: StabEffects,
     ) -> bool {
-        if Self::player_cannot_attack(player, target.as_ref()) {
+        if player.cannot_attack(target.as_ref()) {
             return false;
         }
         let world = player.world();
@@ -202,7 +202,7 @@ impl SpearItem {
                 player.get_attack_cooldown_progress(tps, 0.5, Self::attack_speed(player, stack))
                     as f32;
             magic_bonus *= charge;
-            base_damage *= charge * (charge * 0.8) + 0.2;
+            base_damage *= 0.2 + charge * charge * 0.8;
         }
 
         if effects.knockback && player.deflect_projectile(target.as_ref()) {
@@ -219,7 +219,7 @@ impl SpearItem {
             .map_or(0.0, |living| living.health.load());
         let old_movement = target_entity.velocity.load();
         // An interaction entity's `hurtServer` does nothing; its attack was recorded by
-        // `player_cannot_attack` (`skipAttackInteraction`).
+        // `cannot_attack` (`skipAttackInteraction`).
         let was_hurt = effects.damage
             && !Self::is_interaction(target.as_ref())
             && target.damage_with_context(
@@ -291,34 +291,7 @@ impl SpearItem {
         true
     }
 
-    /// Vanilla `Player.cannotAttack`: `!isAttackable() || skipAttackInteraction(player)`.
-    /// Experience orbs are not attackable; an interaction entity records the attack and is
-    /// skipped unless it has `response`.
-    fn player_cannot_attack(player: &Player, target: &dyn EntityBase) -> bool {
-        if target.get_entity().entity_type == &EntityType::EXPERIENCE_ORB
-            || player.is_attack_protected(target)
-        {
-            return true;
-        }
-        let Some(interaction) = target
-            .cast_any()
-            .downcast_ref::<crate::entity::interaction::InteractionEntity>()
-        else {
-            return false;
-        };
-        // The interaction entity's damage hook is its `skipAttackInteraction`.
-        target.damage_with_context(
-            target,
-            1.0,
-            DamageType::PLAYER_ATTACK,
-            None,
-            Some(player),
-            Some(player),
-        );
-        !interaction.get_response()
-    }
-
-    fn is_interaction(target: &dyn EntityBase) -> bool {
+    pub(crate) fn is_interaction(target: &dyn EntityBase) -> bool {
         target
             .cast_any()
             .downcast_ref::<crate::entity::interaction::InteractionEntity>()

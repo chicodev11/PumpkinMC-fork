@@ -280,10 +280,9 @@ fn icon_for(source: &dyn EntityBase, world: &World) -> LocatorBarIcon {
         icon.color = scoreboard.get_entity_team(&name).and_then(|team| {
             use pumpkin_util::text::color::NamedColor;
             match team.color {
-                // Pumpkin teams start white where vanilla has no colour.
-                NamedColor::White => None,
-                NamedColor::Black => Some(0x30_3030),
-                color => {
+                None => None,
+                Some(NamedColor::Black) => Some(0x30_3030),
+                Some(color) => {
                     let rgb = color.to_rgb();
                     Some(i32::from_be_bytes([0, rgb.red, rgb.green, rgb.blue]))
                 }

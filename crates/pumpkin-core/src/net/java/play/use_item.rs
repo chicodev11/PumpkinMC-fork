@@ -35,6 +35,11 @@ impl JavaClient {
             }
         }
 
+        // Vanilla `ServerPlayerGameMode.useItem`: spectators use nothing.
+        if player.is_spectator() {
+            return;
+        }
+
         let mut item_in_hand = inventory.get_stack_in_hand(hand);
 
         // `ITEM_USED` is counted by each item's own use (and by consuming or equipping it),

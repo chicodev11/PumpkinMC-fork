@@ -404,44 +404,8 @@ fn player_matches(
 
 /// A statistic of the player by its type and name, as `PlayerPredicate.StatMatcher` reads it.
 fn stat_value(player: &crate::entity::player::Player, kind: &str, name: &str) -> Option<i32> {
-    use pumpkin_data::statistic::{CustomStatistic, StatisticCategory};
-    let category = StatisticCategory::from_registry_key(kind)?;
-    let key = name.strip_prefix("minecraft:").unwrap_or(name);
-    let id = match category {
-        StatisticCategory::Mined => {
-            i32::from(pumpkin_data::Block::from_registry_key(key)?.id.as_u16())
-        }
-        StatisticCategory::Crafted
-        | StatisticCategory::Used
-        | StatisticCategory::Broken
-        | StatisticCategory::PickedUp
-        | StatisticCategory::Dropped => {
-            i32::from(pumpkin_data::item::Item::from_registry_key(key)?.id)
-        }
-        StatisticCategory::Killed | StatisticCategory::KilledBy => {
-            i32::from(pumpkin_data::entity::EntityType::from_name(key)?.id)
-        }
-        StatisticCategory::Custom => (0..256).find(|id| {
-            CustomStatistic::from_i32(*id)
-                .is_some_and(|stat| heck_snake(&format!("{stat:?}")) == key)
-        })?,
-    };
+    let (category, id) = crate::entity::player::statistics::parse_statistic(kind, name)?;
     Some(player.get_stat(category, id))
-}
-
-fn heck_snake(name: &str) -> String {
-    let mut out = String::with_capacity(name.len() + 4);
-    for (i, c) in name.chars().enumerate() {
-        if c.is_ascii_uppercase() {
-            if i > 0 {
-                out.push('_');
-            }
-            out.push(c.to_ascii_lowercase());
-        } else {
-            out.push(c);
-        }
-    }
-    out
 }
 
 /// Vanilla `PlayerPredicate.AdvancementPredicate`: done or not, or criteria done or not.

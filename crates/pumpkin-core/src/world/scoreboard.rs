@@ -24,7 +24,111 @@ use pumpkin_nbt::{compound::NbtCompound, tag::NbtTag};
 use pumpkin_util::text::style::Style;
 
 use super::World;
-use crate::{entity::player::Player, net::bedrock::BedrockClient};
+use crate::{
+    entity::{
+        EntityBase,
+        player::{
+            Player,
+            statistics::{StatisticCategory, by_separator, parse_statistic, statistic_criterion},
+        },
+    },
+    net::bedrock::BedrockClient,
+};
+
+/// How a criterion changes a score, what vanilla hands to `Scoreboard.forAllObjectives`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ScoreChange {
+    Set(i32),
+    Add(i32),
+}
+
+/// Vanilla `ObjectiveCriteria.byName`: the criterion's own name, or `None` when there is no such
+/// criterion. A statistic may leave out its namespaces.
+#[must_use]
+pub fn criterion_by_name(name: &str) -> Option<String> {
+    let custom = matches!(
+        name,
+        "dummy"
+            | "trigger"
+            | "deathCount"
+            | "playerKillCount"
+            | "totalKillCount"
+            | "health"
+            | "food"
+            | "air"
+            | "armor"
+            | "xp"
+            | "level"
+    ) || name
+        .strip_prefix("teamkill.")
+        .or_else(|| name.strip_prefix("killedByTeam."))
+        .is_some_and(|color| NamedColor::try_from(color).is_ok_and(|named| named.name() == color));
+    if custom {
+        return Some(name.to_string());
+    }
+    let (kind, value) = name.split_once(':')?;
+    let (category, stat) = parse_statistic(&by_separator(kind), &by_separator(value))?;
+    statistic_criterion(category, stat)
+}
+
+/// Vanilla `ObjectiveCriteria.getDefaultRenderType`.
+#[must_use]
+pub fn default_render_type(criterion: &str) -> RenderType {
+    if criterion == "health" {
+        RenderType::Hearts
+    } else {
+        RenderType::Integer
+    }
+}
+
+impl World {
+    /// Vanilla `Scoreboard.forAllObjectives` for one score holder.
+    pub fn update_criterion(&self, holder: &dyn EntityBase, criterion: &str, change: ScoreChange) {
+        let usage = self
+            .scoreboard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .criterion_usage(criterion);
+        let Some(shows_display_name) = usage else {
+            return;
+        };
+        // The display name reads the holder's team, so the scoreboard has to be free.
+        let display_name = shows_display_name.then(|| holder.get_display_name());
+        self.scoreboard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .update_criterion(
+                self,
+                &holder.get_scoreboard_name(),
+                criterion,
+                change,
+                display_name.as_ref(),
+            );
+    }
+
+    /// The scoreboard half of vanilla `ServerPlayer.awardStat` and `resetStat`.
+    pub fn update_statistic_scores(
+        &self,
+        player: &Player,
+        category: StatisticCategory,
+        stats: &[i32],
+        change: ScoreChange,
+    ) {
+        let followed = self
+            .scoreboard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .has_statistic_criteria();
+        if !followed {
+            return;
+        }
+        for stat in stats {
+            if let Some(criterion) = statistic_criterion(category, *stat) {
+                self.update_criterion(player, &criterion, change);
+            }
+        }
+    }
+}
 
 pub trait ScoreboardTarget: Send + Sync {
     fn send_editioned<J: ClientPacket + Sync, B: BClientPacket + Sync>(
@@ -475,7 +579,7 @@ impl Scoreboard {
     }
 
     /// Vanilla `PlayerTeam.formatNameForTeam`: the team's prefix, the name and its suffix, in
-    /// the team color. Pumpkin keeps "no color" (vanilla `RESET`) as white.
+    /// the team color.
     #[must_use]
     pub fn format_name_for_team(
         &self,
@@ -489,10 +593,9 @@ impl Scoreboard {
             .add_child(team.player_prefix.clone())
             .add_child(name)
             .add_child(team.player_suffix.clone());
-        if team.color == NamedColor::White {
-            formatted
-        } else {
-            formatted.color_named(team.color)
+        match team.color {
+            Some(color) => formatted.color_named(color),
+            None => formatted,
         }
     }
 
@@ -679,6 +782,65 @@ impl Scoreboard {
             .insert(score.entity_name.clone(), score);
     }
 
+    /// Whether an objective follows the criterion, and if so whether one of those objectives
+    /// also shows the holder's display name.
+    fn criterion_usage(&self, criterion: &str) -> Option<bool> {
+        self.objectives
+            .values()
+            .filter(|objective| objective.criterion == criterion)
+            .map(|objective| objective.display_auto_update)
+            .reduce(|first, second| first || second)
+    }
+
+    fn has_statistic_criteria(&self) -> bool {
+        self.objectives
+            .values()
+            .any(|objective| objective.criterion.contains(':'))
+    }
+
+    /// Changes the holder's score of every objective of the criterion. Like vanilla's
+    /// `ScoreAccess.set`, a new score is always sent, an existing one only when it changed.
+    fn update_criterion(
+        &mut self,
+        target: &impl ScoreboardTarget,
+        holder: &str,
+        criterion: &str,
+        change: ScoreChange,
+        display_name: Option<&TextComponent>,
+    ) {
+        let objectives: Vec<(String, bool)> = self
+            .objectives
+            .values()
+            .filter(|objective| objective.criterion == criterion)
+            .map(|objective| (objective.name.clone(), objective.display_auto_update))
+            .collect();
+        for (objective, display_auto_update) in objectives {
+            let old = self.get_score(holder, &objective).cloned();
+            let mut changed = old.is_none();
+            let mut score = old.unwrap_or_else(|| {
+                ScoreboardScore::new(holder, objective.as_str(), VarInt(0), None, None)
+            });
+            if display_auto_update
+                && let Some(display_name) = display_name
+                && score.display_name.as_ref() != Some(display_name)
+            {
+                score.display_name = Some(display_name.clone());
+                changed = true;
+            }
+            let value = match change {
+                ScoreChange::Set(value) => value,
+                ScoreChange::Add(amount) => score.value.0.wrapping_add(amount),
+            };
+            if value != score.value.0 {
+                score.value = VarInt(value);
+                changed = true;
+            }
+            if changed {
+                self.update_score(target, score);
+            }
+        }
+    }
+
     pub fn set_score_value(
         &mut self,
         target: &impl ScoreboardTarget,
@@ -785,7 +947,7 @@ impl Scoreboard {
             options: team.options,
             nametag_visibility: team.nametag_visibility.to_str(),
             collision_rule: team.collision_rule.to_str(),
-            color: team.color as i32,
+            color: team.color_id(),
             player_prefix: &team.player_prefix,
             player_suffix: &team.player_suffix,
         };
@@ -815,7 +977,7 @@ impl Scoreboard {
             options: team.options,
             nametag_visibility: team.nametag_visibility.to_str(),
             collision_rule: team.collision_rule.to_str(),
-            color: team.color as i32,
+            color: team.color_id(),
             player_prefix: &team.player_prefix,
             player_suffix: &team.player_suffix,
         };
@@ -1021,7 +1183,7 @@ impl Scoreboard {
                 options: team.options,
                 nametag_visibility: team.nametag_visibility.to_str(),
                 collision_rule: team.collision_rule.to_str(),
-                color: team.color as i32,
+                color: team.color_id(),
                 player_prefix: &team.player_prefix,
                 player_suffix: &team.player_suffix,
             };
@@ -1158,7 +1320,7 @@ pub struct Team {
     pub options: i8,
     pub nametag_visibility: NameTagVisibility,
     pub collision_rule: CollisionRule,
-    pub color: NamedColor,
+    pub color: Option<NamedColor>,
     pub player_prefix: TextComponent,
     pub player_suffix: TextComponent,
     pub players: Vec<String>,
@@ -1180,12 +1342,15 @@ impl Team {
                 TextComponent::text(self.name.clone()),
             ))
             .wrap_in_square_brackets();
-        // Pumpkin keeps "no color" as white.
-        if self.color == NamedColor::White {
-            name
-        } else {
-            name.color_named(self.color)
+        match self.color {
+            Some(color) => name.color_named(color),
+            None => name,
         }
+    }
+
+    /// The colour as the team packet takes it, 21 (the old `RESET`) for none.
+    fn color_id(&self) -> i32 {
+        self.color.map_or(21, |color| color as i32)
     }
 
     /// Vanilla `PlayerTeam.Packed`; fields holding their codec default are left out.
@@ -1193,9 +1358,8 @@ impl Team {
         let mut compound = NbtCompound::new();
         compound.put_string("Name", self.name.clone());
         compound.put("DisplayName", component_to_nbt(&self.display_name));
-        // Pumpkin keeps "no color" as white.
-        if self.color != NamedColor::White {
-            compound.put_string("TeamColor", self.color.name().to_string());
+        if let Some(color) = self.color {
+            compound.put_string("TeamColor", color.name().to_string());
         }
         if !self.is_allow_friendly_fire() {
             compound.put_bool("AllowFriendlyFire", false);
@@ -1268,8 +1432,7 @@ impl Team {
             collision_rule,
             color: compound
                 .get_string("TeamColor")
-                .and_then(|color| NamedColor::try_from(color).ok())
-                .unwrap_or(NamedColor::White),
+                .and_then(|color| NamedColor::try_from(color).ok()),
             player_prefix: component("MemberNamePrefix").unwrap_or_else(TextComponent::empty),
             player_suffix: component("MemberNameSuffix").unwrap_or_else(TextComponent::empty),
             players,
@@ -1891,6 +2054,74 @@ mod tests {
     use std::error::Error;
 
     use super::*;
+
+    #[test]
+    fn criteria_have_vanilla_names_and_render_types() {
+        for name in [
+            "dummy",
+            "health",
+            "teamkill.dark_red",
+            "killedByTeam.white",
+            "minecraft.mined:minecraft.stone",
+            "minecraft.killed_by:minecraft.zombie",
+            "minecraft.custom:minecraft.play_time",
+        ] {
+            assert_eq!(criterion_by_name(name).as_deref(), Some(name));
+        }
+        assert_eq!(
+            criterion_by_name("picked_up:diamond").as_deref(),
+            Some("minecraft.picked_up:minecraft.diamond")
+        );
+        for name in [
+            "",
+            "Health",
+            "teamkill.reset",
+            "custom:nothing",
+            "mined.stone",
+        ] {
+            assert_eq!(criterion_by_name(name), None, "{name}");
+        }
+        assert_eq!(default_render_type("health"), RenderType::Hearts);
+        assert_eq!(default_render_type("food"), RenderType::Integer);
+    }
+
+    #[test]
+    fn a_criterion_changes_every_objective_that_follows_it() {
+        let mut scoreboard = Scoreboard::new();
+        for (name, criterion, auto) in [
+            ("a", "deathCount", false),
+            ("b", "deathCount", true),
+            ("c", "dummy", false),
+        ] {
+            let mut objective = ScoreboardObjective::new(
+                name,
+                TextComponent::text(name),
+                RenderType::Integer,
+                None,
+                criterion,
+            );
+            objective.display_auto_update = auto;
+            scoreboard.add_objective(&NoTarget, objective);
+        }
+        assert_eq!(scoreboard.criterion_usage("deathCount"), Some(true));
+        assert_eq!(scoreboard.criterion_usage("health"), None);
+        assert!(!scoreboard.has_statistic_criteria());
+
+        let shown = TextComponent::text("Shown");
+        for change in [ScoreChange::Add(1), ScoreChange::Add(2)] {
+            scoreboard.update_criterion(&NoTarget, "p", "deathCount", change, Some(&shown));
+        }
+        assert_eq!(scoreboard.get_score_value("p", "a"), Some(3));
+        assert_eq!(scoreboard.get_score_value("p", "b"), Some(3));
+        assert_eq!(scoreboard.get_score_value("p", "c"), None);
+        assert_eq!(scoreboard.get_score("p", "a").unwrap().display_name, None);
+        assert_eq!(
+            scoreboard.get_score("p", "b").unwrap().display_name,
+            Some(shown)
+        );
+        scoreboard.update_criterion(&NoTarget, "p", "deathCount", ScoreChange::Set(0), None);
+        assert_eq!(scoreboard.get_score_value("p", "a"), Some(0));
+    }
 
     #[test]
     fn bedrock_row_ids_survive_updates_and_distinguish_objectives() {

@@ -5909,6 +5909,7 @@ impl World {
         if !alive && !keep_inventory && player.gamemode.load() != pumpkin_util::GameMode::Spectator
         {
             player.set_experience(0, 0.0, 0);
+            player.total_experience.store(0, Ordering::Relaxed);
             player.inventory.clear();
             player.set_score(0);
         }
@@ -5919,7 +5920,9 @@ impl World {
         // Restore health last so pickups only resume at the respawn position.
         if !alive {
             player.living_entity.reset_state();
+            player.breath_manager.reset(player);
         }
+        player.reset_recorded_scores();
 
         player.send_permission_lvl_update();
 

@@ -2,12 +2,13 @@ use crate::command::CommandSource;
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
 use crate::command::argument_types::argument_type::ArgumentType;
 use crate::command::argument_types::argument_type::JavaClientArgumentType;
-use crate::command::argument_types::client_parsed::{ClientParsed, WordArgumentType};
 use crate::command::argument_types::component::{ComponentArgumentType, ERROR_INVALID_JSON};
 use crate::command::argument_types::core::bool::BoolArgumentType;
 use crate::command::argument_types::core::integer::IntegerArgumentType;
 use crate::command::argument_types::core::string::StringArgumentType;
-use crate::command::argument_types::objective::ObjectiveArgumentType;
+use crate::command::argument_types::objective::{
+    ObjectiveArgumentType, ObjectiveCriteriaArgumentType,
+};
 use crate::command::argument_types::operation::{OperationArgumentType, ScoreboardOperation};
 use crate::command::argument_types::score_holder::{ResolvedScoreHolder, ScoreHolderArgumentType};
 use crate::command::context::command_context::CommandContext;
@@ -19,6 +20,7 @@ use crate::command::string_reader::StringReader;
 use crate::command::suggestion::suggestions::{Suggestions, SuggestionsBuilder};
 use crate::world::scoreboard::{
     DISPLAY_SLOTS, Scoreboard, ScoreboardObjective, ScoreboardScore, ScoreboardTarget,
+    default_render_type,
 };
 use pumpkin_data::scoreboard::ScoreboardDisplaySlot;
 use pumpkin_data::translation;
@@ -101,7 +103,7 @@ impl CommandExecutor for ObjectivesAddExecutor {
         let new_objective = ScoreboardObjective::new(
             &objective_name_owned,
             display_name_clone,
-            RenderType::Integer,
+            default_render_type(&criterion_owned),
             None,
             &criterion_owned,
         );
@@ -1141,23 +1143,17 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                     .then(
                         literal("add").then(
                             argument(ARG_OBJECTIVE, StringArgumentType::SingleWord).then(
-                                argument(
-                                    ARG_CRITERION,
-                                    ClientParsed::new(
-                                        WordArgumentType,
-                                        JavaClientArgumentType::ObjectiveCriteria,
+                                argument(ARG_CRITERION, ObjectiveCriteriaArgumentType)
+                                    .executes(ObjectivesAddExecutor {
+                                        has_display_name: false,
+                                    })
+                                    .then(
+                                        argument(ARG_DISPLAY_NAME, ComponentArgumentType).executes(
+                                            ObjectivesAddExecutor {
+                                                has_display_name: true,
+                                            },
+                                        ),
                                     ),
-                                )
-                                .executes(ObjectivesAddExecutor {
-                                    has_display_name: false,
-                                })
-                                .then(
-                                    argument(ARG_DISPLAY_NAME, ComponentArgumentType).executes(
-                                        ObjectivesAddExecutor {
-                                            has_display_name: true,
-                                        },
-                                    ),
-                                ),
                             ),
                         ),
                     )

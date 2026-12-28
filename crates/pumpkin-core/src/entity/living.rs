@@ -71,6 +71,9 @@ use pumpkin_util::text::TextComponent;
 use rand::RngExt;
 use std::sync::RwLock;
 
+use crate::entity::player::Player;
+use crate::world::{World, scoreboard::ScoreChange};
+
 #[derive(Clone, Copy)]
 struct LastHurtByMob {
     uuid: Uuid,
@@ -4116,58 +4119,82 @@ impl LivingEntity {
         cause: Option<&dyn EntityBase>,
         blow: crate::entity::player::advancement::predicate::KillingBlow<'_>,
     ) {
-        // Vanilla `awardKillScore` on the kill credit: `ENTITY_KILLED_PLAYER` for a player
-        // victim, and `PLAYER_KILLED_ENTITY` for a player killer (not killing itself).
-        if let Some(killer) = cause {
-            if let Some(victim_player) = dyn_self.get_player() {
-                victim_player.trigger_entity_killed_player(killer, blow);
-            }
-            if let Some(killer_player) = killer.get_player()
-                && killer_player.entity_id() != self.entity.entity_id
-            {
-                killer_player.trigger_player_killed_entity(dyn_self, blow);
-            }
-        }
+        let world = self.entity.world.load();
+        let killer = cause.filter(|killer| killer.get_entity().entity_id != self.entity.entity_id);
         if let Some(victim_player) = dyn_self.get_player() {
-            victim_player.increment_custom_stat(CustomStatistic::Deaths, 1);
-            victim_player.set_stat(
-                StatisticCategory::Custom,
-                CustomStatistic::TimeSinceDeath as i32,
-                0,
-            );
-            victim_player.set_stat(
-                StatisticCategory::Custom,
-                CustomStatistic::TimeSinceRest as i32,
-                0,
-            );
-            if let Some(killer_entity) = cause.map(EntityBase::get_entity) {
+            world.update_criterion(dyn_self, "deathCount", ScoreChange::Add(1));
+            if let Some(cause) = cause {
                 victim_player.increment_stat(
                     StatisticCategory::KilledBy,
-                    killer_entity.entity_type.id as i32,
+                    cause.get_entity().entity_type.id as i32,
                     1,
                 );
             }
+            // Vanilla `LivingEntity.awardKillScore` on the kill credit.
+            if let Some(killer) = killer {
+                victim_player.trigger_entity_killed_player(killer, blow);
+            }
         }
-
-        if let Some(killer_player) = cause.and_then(|c| c.get_player()) {
+        if let Some(killer) = killer
+            && let Some(killer_player) = killer.get_player()
+        {
+            Self::award_player_kill(&world, killer_player, dyn_self);
+            killer_player.trigger_player_killed_entity(dyn_self, blow);
+        }
+        if let Some(victim_player) = dyn_self.get_player() {
+            victim_player.increment_custom_stat(CustomStatistic::Deaths, 1);
+            for stat in [
+                CustomStatistic::TimeSinceDeath,
+                CustomStatistic::TimeSinceRest,
+            ] {
+                victim_player.set_stat(StatisticCategory::Custom, stat as i32, 0);
+            }
+        } else if let Some(killer_player) = blow
+            .attacker
+            .or(blow.direct)
+            .and_then(EntityBase::get_player)
+        {
+            // Vanilla `Player.killedEntity`: the killing blow's attacker, not the kill credit,
+            // and never for a player victim.
             killer_player.increment_stat(
                 StatisticCategory::Killed,
                 self.entity.entity_type.id as i32,
                 1,
             );
-            if dyn_self.get_player().is_some() {
-                killer_player.increment_stat(
-                    StatisticCategory::Custom,
-                    CustomStatistic::PlayerKills as i32,
-                    1,
-                );
-            } else {
-                killer_player.increment_stat(
-                    StatisticCategory::Custom,
-                    CustomStatistic::MobKills as i32,
-                    1,
-                );
-            }
+        }
+    }
+
+    /// The scores and statistics of vanilla `ServerPlayer.awardKillScore`.
+    fn award_player_kill(world: &World, killer: &Player, victim: &dyn EntityBase) {
+        world.update_criterion(killer, "totalKillCount", ScoreChange::Add(1));
+        if victim.get_player().is_some() {
+            killer.increment_custom_stat(CustomStatistic::PlayerKills, 1);
+            world.update_criterion(killer, "playerKillCount", ScoreChange::Add(1));
+        } else {
+            killer.increment_custom_stat(CustomStatistic::MobKills, 1);
+        }
+        // Vanilla `handleTeamKill`, both ways.
+        let (victim_color, killer_color) = {
+            let scoreboard = world
+                .scoreboard
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let color = |holder: &dyn EntityBase| {
+                scoreboard
+                    .get_entity_team(&holder.get_scoreboard_name())
+                    .and_then(|team| team.color)
+            };
+            (color(victim), color(killer))
+        };
+        if let Some(color) = victim_color {
+            world.update_criterion(killer, &format!("teamkill.{color}"), ScoreChange::Add(1));
+        }
+        if let Some(color) = killer_color {
+            world.update_criterion(
+                victim,
+                &format!("killedByTeam.{color}"),
+                ScoreChange::Add(1),
+            );
         }
     }
 
@@ -4558,6 +4585,19 @@ impl LivingEntity {
         self.entity.air_supply.load(Relaxed) <= -DROWNING_INTERVAL
     }
 
+    /// Vanilla `LivingEntity.baseTick`: a rider whose eyes are in water leaves a vehicle that
+    /// `dismounts_underwater`.
+    pub(crate) fn dismount_underwater(&self) {
+        if self.entity.get_vehicle().is_some_and(|vehicle| {
+            vehicle
+                .get_entity()
+                .entity_type
+                .has_tag(&tag::EntityType::MINECRAFT_DISMOUNTS_UNDERWATER)
+        }) {
+            self.entity.stop_riding();
+        }
+    }
+
     pub(crate) fn tick_air_supply(&self, caller: &dyn crate::entity::mob::Mob) {
         if !self.is_alive() {
             return;
@@ -4593,6 +4633,7 @@ impl LivingEntity {
             } else if current < max_air && (!nautilus_breathing || water_breathing) {
                 entity.set_air_supply(caller.increase_air_supply(current));
             }
+            self.dismount_underwater();
         } else if current < max_air {
             entity.set_air_supply(caller.increase_air_supply(current));
         }
@@ -5211,7 +5252,7 @@ impl LivingEntity {
         if let Some(player) = caller.get_player()
             && player.is_sleeping()
         {
-            player.wake_up();
+            player.stop_sleeping();
         }
         let original_amount = amount;
 

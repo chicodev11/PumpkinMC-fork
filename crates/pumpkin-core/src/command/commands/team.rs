@@ -121,7 +121,7 @@ impl CommandExecutor for TeamAddExecutor {
             options: Team::ALLOW_FRIENDLY_FIRE | Team::SEE_FRIENDLY_INVISIBLES,
             nametag_visibility: NameTagVisibility::Always,
             collision_rule: CollisionRule::Always,
-            color: NamedColor::White,
+            color: None,
             player_prefix: TextComponent::empty(),
             player_suffix: TextComponent::empty(),
             players: vec![],
@@ -459,11 +459,11 @@ impl CommandExecutor for TeamModifyColorResetExecutor {
         };
 
         let mut team = team.clone();
-        if team.color == NamedColor::White {
+        if team.color.is_none() {
             return Err(COLOR_UNCHANGED_ERROR.create_without_context());
         }
 
-        team.color = NamedColor::White;
+        team.color = None;
         let team_display_name = team.formatted_display_name();
         scoreboard.update_team(&world, team);
 
@@ -502,11 +502,11 @@ impl CommandExecutor for TeamModifyColorExecutor {
         };
 
         let mut team = team.clone();
-        if team.color == new_color {
+        if team.color == Some(new_color) {
             return Err(COLOR_UNCHANGED_ERROR.create_without_context());
         }
 
-        team.color = new_color;
+        team.color = Some(new_color);
         let team_display_name = team.formatted_display_name();
         scoreboard.update_team(&world, team);
 

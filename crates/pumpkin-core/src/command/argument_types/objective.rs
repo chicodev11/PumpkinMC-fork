@@ -7,7 +7,7 @@ use crate::command::{
     string_reader::StringReader,
     suggestion::suggestions::{Suggestions, SuggestionsBuilder},
 };
-use crate::world::scoreboard::{Scoreboard, ScoreboardObjective};
+use crate::world::scoreboard::{Scoreboard, ScoreboardObjective, criterion_by_name};
 use pumpkin_data::translation;
 use pumpkin_util::text::TextComponent;
 
@@ -20,6 +20,39 @@ pub(crate) const OBJECTIVE_READ_ONLY_ERROR: CommandErrorType<1> = CommandErrorTy
     translation::java::ARGUMENTS_OBJECTIVE_READONLY,
     translation::java::ARGUMENTS_OBJECTIVE_READONLY,
 );
+
+pub(crate) const INVALID_CRITERIA_ERROR: CommandErrorType<1> = CommandErrorType::new(
+    translation::java::ARGUMENT_CRITERIA_INVALID,
+    translation::java::ARGUMENT_CRITERIA_INVALID,
+);
+
+/// Vanilla `ObjectiveCriteriaArgument`: an existing criterion, by its full name.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub struct ObjectiveCriteriaArgumentType;
+
+impl ArgumentType<CommandSource> for ObjectiveCriteriaArgumentType {
+    type Item = String;
+
+    fn parse(&self, reader: &mut StringReader) -> Result<Self::Item, CommandSyntaxError> {
+        let start = reader.cursor();
+        while reader.peek().is_some_and(|c| c != ' ') {
+            reader.skip();
+        }
+        let name = reader.string()[start..reader.cursor()].to_owned();
+        criterion_by_name(&name).ok_or_else(|| {
+            reader.set_cursor(start);
+            INVALID_CRITERIA_ERROR.create(reader, TextComponent::text(name))
+        })
+    }
+
+    fn client_side_parser(&'_ self) -> JavaClientArgumentType {
+        JavaClientArgumentType::ObjectiveCriteria
+    }
+
+    fn examples(&self) -> Vec<String> {
+        examples!("dummy", "teamkill.red", "minecraft.mined:minecraft.dirt")
+    }
+}
 
 /// Represents an argument type parsing a scoreboard objective name.
 #[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]

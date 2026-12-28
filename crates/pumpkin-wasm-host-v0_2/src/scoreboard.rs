@@ -851,7 +851,9 @@ fn map_team_settings(
                 pumpkin_core::world::scoreboard::CollisionRule::PushOwnTeam
             }
         },
-        color: map_named_color(settings.color),
+        // The plugin API has no "no colour" of its own: white stands for it.
+        color: Some(map_named_color(settings.color))
+            .filter(|color| *color != pumpkin_util::text::color::NamedColor::White),
         player_prefix,
         player_suffix,
         players: Vec::new(),
@@ -928,7 +930,10 @@ fn map_team_to_settings(
         pumpkin_core::world::scoreboard::CollisionRule::PushOwnTeam => CollisionRule::PushOwnTeam,
     };
 
-    let color = map_named_color_rev(team.color);
+    let color = map_named_color_rev(
+        team.color
+            .unwrap_or(pumpkin_util::text::color::NamedColor::White),
+    );
 
     Ok(TeamSettings {
         display_name,

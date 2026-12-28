@@ -1,0 +1,261 @@
+//! Checks of the vanilla `Player` and `ServerPlayer` rules that need a real player in a world.
+
+use std::sync::{Arc, atomic::Ordering};
+
+use arc_swap::ArcSwap;
+use pumpkin_config::{AdvancedConfiguration, BasicConfiguration, TelemetryConfig};
+use pumpkin_data::{damage::DamageType, entity::EntityType};
+use pumpkin_protocol::{ConnectionState, java::client::play::RenderType};
+use pumpkin_util::{
+    GameMode,
+    math::{vector2::Vector2, vector3::Vector3},
+    text::{TextComponent, color::NamedColor},
+};
+use pumpkin_world::chunk::ChunkData;
+use uuid::Uuid;
+
+use super::Player;
+use crate::{
+    data::VanillaData,
+    entity::{EntityBase, r#type::from_type},
+    net::{
+        ClientPlatform, GameProfile, PacketRateLimiter, PlayerConfig,
+        java::{JavaClient, pending::PendingConnection},
+    },
+    server::Server,
+    world::{
+        World,
+        scoreboard::{CollisionRule, NameTagVisibility, NoTarget, ScoreboardObjective, Team},
+    },
+};
+
+type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
+
+struct Fixture {
+    _directory: tempfile::TempDir,
+    server: Arc<Server>,
+    world: Arc<World>,
+    peers: Vec<tokio::io::DuplexStream>,
+}
+
+impl Fixture {
+    fn new() -> TestResult<Self> {
+        let directory = tempfile::tempdir()?;
+        let basic = BasicConfiguration {
+            default_level_name: directory
+                .path()
+                .join("world")
+                .to_string_lossy()
+                .into_owned(),
+            allow_nether: false,
+            allow_end: false,
+            ..Default::default()
+        };
+        let mut advanced = AdvancedConfiguration::default();
+        advanced.networking.bedrock.online_mode = false;
+        let server = Server::new(
+            basic,
+            advanced,
+            TelemetryConfig::default(),
+            VanillaData::default(),
+            vec![],
+        )?;
+        let world = server.worlds.load().first().cloned().ok_or("No world")?;
+        for x in -2..=2 {
+            for z in -2..=2 {
+                world
+                    .level
+                    .loaded_chunks
+                    .insert(Vector2::new(x, z), ChunkData::empty_sync(x, z));
+            }
+        }
+        Ok(Self {
+            _directory: directory,
+            server,
+            world,
+            peers: Vec::new(),
+        })
+    }
+
+    fn player(&mut self, name: &str) -> TestResult<Arc<Player>> {
+        let (transport, peer) = tokio::io::duplex(1 << 20);
+        self.peers.push(peer);
+        let (read, write) = tokio::io::split(transport);
+        let pending = PendingConnection::from_transport(
+            Box::new(read),
+            Box::new(write),
+            "127.0.0.1:25565".parse()?,
+            0,
+            PacketRateLimiter::new(false, 0.0, 0.0),
+            Arc::downgrade(&self.server),
+        );
+        let profile = GameProfile {
+            id: Uuid::new_v4(),
+            name: name.into(),
+            properties: ArcSwap::from_pointee(vec![]),
+            profile_actions: None,
+        };
+        let mut client =
+            JavaClient::from_pending(pending, profile.clone(), PlayerConfig::default());
+        client.connection_state.store(ConnectionState::Play);
+        client.start_outgoing_packet_task();
+        let player = Arc::new(Player::new(
+            Arc::new(ClientPlatform::Java(client)),
+            profile,
+            PlayerConfig::default(),
+            &self.world,
+            GameMode::Survival,
+        ));
+        self.world.add_player(&player)?;
+        player.set_client_loaded(true);
+        player.get_entity().set_pos(Vector3::new(8.5, 200.0, 8.5));
+        Ok(player)
+    }
+
+    fn follow(&self, criteria: &[&str]) {
+        let mut scoreboard = self
+            .world
+            .scoreboard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        for criterion in criteria {
+            scoreboard.add_objective(
+                &NoTarget,
+                ScoreboardObjective::new(
+                    *criterion,
+                    TextComponent::text((*criterion).to_string()),
+                    RenderType::Integer,
+                    None,
+                    *criterion,
+                ),
+            );
+        }
+    }
+
+    fn score(&self, holder: &dyn EntityBase, criterion: &str) -> Option<i32> {
+        self.world
+            .scoreboard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .get_score_value(&holder.get_scoreboard_name(), criterion)
+    }
+
+    fn join_team(&self, holder: &dyn EntityBase, color: NamedColor) {
+        self.world
+            .scoreboard
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .add_team(
+                &NoTarget,
+                Team {
+                    name: color.name().to_string(),
+                    display_name: TextComponent::text(color.name()),
+                    options: 3,
+                    nametag_visibility: NameTagVisibility::Always,
+                    collision_rule: CollisionRule::Always,
+                    color: Some(color),
+                    player_prefix: TextComponent::empty(),
+                    player_suffix: TextComponent::empty(),
+                    players: vec![holder.get_scoreboard_name()],
+                },
+            );
+    }
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn values_and_statistics_reach_their_criteria() -> TestResult {
+    const JUMP: &str = "minecraft.custom:minecraft.jump";
+    let mut fixture = Fixture::new()?;
+    let player = fixture.player("Scores")?;
+    fixture.follow(&["health", "food", "air", "xp", "level", JUMP]);
+
+    player.tick_criteria_scores();
+    player.living_entity.health.store(12.5);
+    player.add_experience_points(10);
+    player.set_experience_level(30, false);
+    player.tick_criteria_scores();
+    player.jump();
+    player.jump();
+
+    assert_eq!(fixture.score(player.as_ref(), "health"), Some(13));
+    assert_eq!(fixture.score(player.as_ref(), "food"), Some(20));
+    assert_eq!(fixture.score(player.as_ref(), "air"), Some(300));
+    // Setting the level leaves the points ever given alone.
+    assert_eq!(fixture.score(player.as_ref(), "xp"), Some(10));
+    assert_eq!(fixture.score(player.as_ref(), "level"), Some(30));
+    assert_eq!(fixture.score(player.as_ref(), JUMP), Some(2));
+
+    player.add_experience_levels(-31);
+    player.tick_criteria_scores();
+    assert_eq!(fixture.score(player.as_ref(), "xp"), Some(0));
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_player_kill_counts_for_both_sides() -> TestResult {
+    let mut fixture = Fixture::new()?;
+    let killer = fixture.player("Killer")?;
+    let victim = fixture.player("Victim")?;
+    fixture.follow(&[
+        "deathCount",
+        "totalKillCount",
+        "playerKillCount",
+        "teamkill.blue",
+        "teamkill.white",
+        "killedByTeam.white",
+        "minecraft.killed:minecraft.player",
+        "minecraft.killed_by:minecraft.player",
+    ]);
+    // White is a colour of its own, not "no colour".
+    fixture.join_team(killer.as_ref(), NamedColor::White);
+    fixture.join_team(victim.as_ref(), NamedColor::Blue);
+
+    assert!(victim.damage_with_context(
+        victim.as_ref(),
+        1000.0,
+        DamageType::PLAYER_ATTACK,
+        None,
+        Some(killer.as_ref()),
+        Some(killer.as_ref()),
+    ));
+
+    let score = |holder: &Arc<Player>, criterion| fixture.score(holder.as_ref(), criterion);
+    assert_eq!(score(&victim, "deathCount"), Some(1));
+    assert_eq!(score(&victim, "killedByTeam.white"), Some(1));
+    assert_eq!(
+        score(&victim, "minecraft.killed_by:minecraft.player"),
+        Some(1)
+    );
+    assert_eq!(score(&killer, "totalKillCount"), Some(1));
+    assert_eq!(score(&killer, "playerKillCount"), Some(1));
+    assert_eq!(score(&killer, "teamkill.blue"), Some(1));
+    assert_eq!(score(&killer, "teamkill.white"), None);
+    assert_eq!(score(&killer, "deathCount"), None);
+    // Vanilla only counts `killed` in `LivingEntity.die`, which players do not run.
+    assert_eq!(score(&killer, "minecraft.killed:minecraft.player"), None);
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_entity_that_cannot_be_attacked_keeps_the_charge() -> TestResult {
+    let mut fixture = Fixture::new()?;
+    let player = fixture.player("Attacker")?;
+    let pos = Vector3::new(8.5, 200.0, 8.5);
+    for (entity_type, attacked) in [
+        (&EntityType::ARROW, false),
+        (&EntityType::FALLING_BLOCK, false),
+        (&EntityType::LEASH_KNOT, false),
+        (&EntityType::PIG, true),
+    ] {
+        let target = from_type(entity_type, pos, &fixture.world, Uuid::new_v4());
+        player.last_attacked_ticks.store(100, Ordering::Relaxed);
+        player.attack(&target);
+        assert_eq!(
+            player.last_attacked_ticks.load(Ordering::Relaxed) == 0,
+            attacked,
+            "{}",
+            entity_type.resource_name
+        );
+    }
+    Ok(())
+}
