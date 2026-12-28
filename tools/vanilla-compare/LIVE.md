@@ -5,11 +5,11 @@
 
 | 구분 | 개수 |
 |---|---|
-| 1. 플레이 중 실행, Rust 전체에서 이름을 못 찾음 | 630 |
-| 2. 플레이 중 실행, Rust에 이름이 있음 | 1124 |
-| 3. 서버 시작 때만 실행 | 384 |
-| 4. 로드됐지만 의미 있는 메서드는 실행 안 됨 | 878 |
-| 5. 로드되지 않음 | 424 |
+| 1. 플레이 중 실행, Rust 전체에서 이름을 못 찾음 | 578 |
+| 2. 플레이 중 실행, Rust에 이름이 있음 | 1095 |
+| 3. 서버 시작 때만 실행 | 367 |
+| 4. 로드됐지만 의미 있는 메서드는 실행 안 됨 | 803 |
+| 5. 로드되지 않음 | 423 |
 
 ## 1. 플레이 중 실행, Rust 전체에서 이름을 못 찾음
 
@@ -57,7 +57,6 @@
 - [ ] util/SimpleBitStorage (11): cellIndex, getAndSet, set, fill, get, getRaw, getSize, getBits
 - [ ] server/level/ChunkGenerationTask (11): create, runUntilWait, scheduleNextLayer, markForCancellation, releaseClaim, canLoadWithoutGeneration, getCenter, scheduleLayer
 - [ ] server/level/ThreadedLevelLightEngine (11): close, checkBlock, updateChunkStatus, updateSectionStatus, queueSectionData, addTask, retainData, initializeLight
-- [ ] server/network/ServerConfigurationPacketListenerImpl (11): playerProfile, isAcceptingMessages, startConfiguration, returnToWorld, addOptionalTasks, handleClientInformation, handleSelectKnownPacks, handleConfigurationFinished
 - [ ] world/level/storage/SavedDataStorage (11): getDataFile, computeIfAbsent, get, readSavedData, set, scheduleSave, collectDirtyTagsToSave, encodeUnchecked
 - [ ] util/parsing/packrat/Dictionary (10): put, putComplex, checkAllBound, forward, getOrCreateEntry, named, namedWithAlias, Entry.name
 - [ ] world/level/chunk/DataLayer (10): get, set, getIndex, getNibbleIndex, getByteIndex, packFilled, getData, copy
@@ -101,15 +100,12 @@
 - [ ] server/dialog/CommonDialogData (7): title, externalTitle, canCloseWithEscape, pause, afterAction, body, inputs
 - [ ] server/level/ChunkResult (7): of, Fail.isSuccess, Fail.orElse, Success.isSuccess, Success.orElse, Success.ifSuccess, Success.map
 - [ ] server/level/ChunkTaskPriorityQueue (7): resortChunkTasks, submit, release, pop, hasWork, TasksForChunk.chunkPos, TasksForChunk.tasks
-- [ ] server/network/PlayerChunkSender (7): markChunkPendingToSend, dropChunk, sendNextChunks, sendChunk, collectChunksToSend, onChunkBatchReceivedByClient, isPending
 - [ ] server/notifications/NotificationManager (7): playerJoined, playerLeft, serverStarted, serverShuttingDown, serverSaveStarted, serverSaveCompleted, onGameRuleChanged
 - [ ] server/packs/PathPackResources (7): validatePath, PathResourcesSupplier.openPrimaryResources, PathResourcesSupplier.openMetadata, getRootResource, listPath, isRegularFile, close
 - [ ] util/context/ContextMap (7): builder, has, get, Builder.set, Builder.build, Builder.buildAndValidate, Builder.get
 - [ ] util/thread/StrictQueue (7): FixedPriorityQueue.pop, FixedPriorityQueue.push, FixedPriorityQueue.isEmpty, QueueStrictQueue.pop, QueueStrictQueue.push, QueueStrictQueue.isEmpty, RunnableWithPriority.run
 - [ ] world/entity/PositionMoveRotation (7): of, calculateAbsolute, calculateDelta, position, deltaMovement, yRot, xRot
-- [ ] server/network/config/PrepareSpawnTask (7): start, tick, spawnPlayer, keepAlive, Preparing.tick, Ready.keepAlive, Ready.spawn
 - [ ] server/packs/resources/SimpleReloadInstance (7): of, startTasks, prepareTasks, createBarrierForListener, done, create, 1.wait
-- [ ] world/entity/variant/PriorityProvider (7): select, pick, SelectorCondition.alwaysTrue, Selector.condition, Selector.priority, UnpackedEntry.entry, UnpackedEntry.priority
 - [ ] world/level/chunk/status/ChunkStep (7): getAccumulatedRadiusOf, apply, completeChunkGeneration, targetStatus, directDependencies, accumulatedDependencies, blockStateWriteRadius
 - [ ] world/level/chunk/storage/EntityStorage (7): loadEntities, emptyChunk, storeEntities, reportSaveFailureIfPresent, reportLoadFailureIfPresent, flush, close
 - [ ] world/level/chunk/storage/SimpleRegionStorage (7): isOldChunkAround, read, write, upgradeChunkTag, synchronize, close, storageInfo
@@ -140,7 +136,6 @@
 - [ ] world/level/levelgen/carver/CaveWorldCarver (6): isStartChunk, carve, getThickness, createRoom, createTunnel, shouldSkip
 - [ ] world/entity/ai/behavior/declarative/MemoryCondition (6): Registered.createAccessor, Registered.memory, Present.createAccessor, Present.memory, Absent.createAccessor, Absent.memory
 - [ ] world/level/levelgen/densityfunction/generator/ConstantFunction (6): Sampler.sampleVolume, Sampler.sampleValue, compileSampler, domainAxes, rewriteChildren, value
-- [ ] world/level/storage/loot/entries/LootPoolEntryContainer (6): expand, adjustOutput, canRun, 1.getWeight, 1.createItemStack, validate
 - [ ] commands/ParseContext (5): allowsSelectors, of, Simple.getOrCreateValidationWrapper, Simple.permissions, Simple.holderGetters
 - [ ] core/Cursor3D (5): advance, nextX, nextY, nextZ, getNextType
 - [ ] core/FrontAndTop (5): lookupKey, fromFrontAndTop, front, top, getSerializedName
@@ -148,7 +143,6 @@
 - [ ] util/DependencySorter (5): addEntry, visitDependenciesAndElement, isCyclic, addDependencyIfNotCyclic, orderByDependencies
 - [ ] util/EasingType (5): CubicBezierControls.validate, CubicBezier.apply, CubicBezier.solveT, CubicBezier$CubicCurve.sample, CubicBezier$CubicCurve.sampleGradient
 - [ ] commands/suggestions/CustomSuggestion (5): castOrThrow, unwrapOrThrow, BrigadierWrapper.suggestion, toBrigadier, BrigadierWrapper.cast
-- [ ] server/bossevents/CustomBossEvents (5): onPlayerConnect, onPlayerDisconnect, get, create, getEvents
 - [ ] server/dialog/DialogListDialog (5): common, dialogs, exitAction, columns, buttonWidth
 - [ ] server/level/ChunkTracker (5): isSource, checkNeighborsAfterUpdate, getComputedLevel, computeLevelFromNeighbor, update
 - [ ] server/level/PlayerMap (5): getAllPlayers, addPlayer, removePlayer, ignoredOrUnknown, ignored
@@ -159,7 +153,6 @@
 - [ ] world/entity/Avatar (5): defineSynchedData, getMainArm, setMainArm, isModelPartShown, getDefaultDimensions
 - [ ] world/item/ArrayItemProvider (5): hasNext, restart, next, computeNextItem, setPosition
 - [ ] world/entity/variant/SpawnContext (5): create, pos, level, environmentAttributes, biome
-- [ ] world/entity/variant/VariantUtils (5): getDefaultOrAny, getAny, writeVariant, readVariant, selectVariantToSpawn
 - [ ] world/level/biome/MobSpawnSettings (5): getMobsToSpawn, definedCategories, getMobSpawnCost, allSpawnCosts, SpawnerData.count
 - [ ] world/level/blockscan/BlockMatcher (5): filterState, atMostMatched, anyMatched, noneMatched, allMatched
 - [ ] world/level/chunk/UpgradeData (5): upgrade, upgradeSides, upgradeInside, isEmpty, copy
@@ -180,9 +173,7 @@
 - [ ] world/level/block/state/properties/IntegerProperty (5): getPossibleValues, generateHashCode, getValue, getName, getInternalIndex
 - [ ] world/level/levelgen/densityfunction/op/RangeChoiceFunction (5): Sampler.isInRange, Sampler.selectSampler, Sampler.sampleVolume, ConstSampler.choose, ConstSampler.sampleVolume
 - [ ] world/level/levelgen/structure/pieces/PiecesContainer (5): save, load, calculateBoundingBox, pieces, isInsidePiece
-- [ ] world/level/storage/loot/functions/ApplyBonusCount (5): run, UniformBonusCount.calculateNewCount, getRequiredParams, BinomialWithBonusCount.calculateNewCount, OreDrops.calculateNewCount
-- [ ] world/level/storage/loot/functions/SetStewEffectFunction (5): validateCustom, run, EffectEntry.validate, EffectEntry.effect, EffectEntry.duration
-- [ ] world/level/storage/loot/predicates/LootItemEntityPropertyCondition (5): requiredContextParams, validate, test, predicate, entityTarget
+- [ ] world/level/levelgen/structure/pools/FeaturePoolElement (5): getSize, getShuffledJigsawBlocks, getBoundingBox, getType, place
 - [ ] commands/ParseBox (4): parse, Result.unpack, fromFullTree, ParseNodeConverter.convert
 - [ ] core/DefaultedMappedRegistry (4): getId, getKey, getOptional, getRandom
 - [ ] core/HolderGetter (4): Provider.get, Provider.getOrThrow, Provider.createSerializationContext, getOrThrow
@@ -190,7 +181,6 @@
 - [ ] util/EncoderCache (4): 1.load, 2.decode, 2.encode, Key.resolve
 - [ ] util/FastBufferedInputStream (4): read, close, bytesInBuffer, fill
 - [ ] util/KeyframeTrack (4): validateKeyframes, validatePeriod, keyframes, easingType
-- [ ] advancements/predicates/DataComponentMatchers (4): test, isEmpty, exact, partial
 - [ ] commands/arguments/ValidationWrapper (4): Provider$1.getOrCreate, validateAndGet, validate, validateStandAlone
 - [ ] core/component/DataComponentHolder (4): get, getOrDefault, has, getAllOfType
 - [ ] core/component/TypedDataComponent (4): fromEntryUnchecked, createUnchecked, value, applyTo
@@ -230,10 +220,6 @@
 - [ ] world/level/levelgen/densityfunction/op/BlendDensityFunction (4): Sampler.sampleVolume, compileSampler, rewriteChildren, domainAxes
 - [ ] world/level/levelgen/material/condition/BiomeCondition (4): compile, canNeverMatch, willAlwaysMatch, 1.compute
 - [ ] world/level/levelgen/structure/templatesystem/StructureTemplateManager (4): getOrEmpty, get, tryLoad, onResourceManagerReload
-- [ ] world/level/storage/loot/functions/LootItemConditionalFunction (4): apply, ContextUser.apply, validate, ContextUser.validateCustom
-- [ ] world/level/storage/loot/predicates/CompositeLootItemCondition (4): test, validate, holdersToLazyPredicates, holderToLazyPredicate
-- [ ] world/level/storage/loot/predicates/DamageSourceCondition (4): requiredContextParams, validate, test, predicate
-- [ ] world/level/storage/loot/predicates/InvertedLootItemCondition (4): test, validate, constantValue, term
 - [ ] advancements/AdvancementType (3): createAnnouncement, getChatColor, getSerializedName
 - [ ] core/IdMapper (3): addMapping, getId, byId
 - [ ] util/ClassTreeIdRegistry (3): getLastIdFor, getCount, define
@@ -250,7 +236,6 @@
 - [ ] core/particles/ColorParticleOption (3): streamCodec, getType, create
 - [ ] core/particles/ExplosionParticleInfo (3): particle, scaling, speed
 - [ ] server/level/ThrottlingChunkTaskDispatcher (3): onRelease, popTasks, scheduleForExecution
-- [ ] server/network/ServerHandshakePacketListenerImpl (3): handleIntention, beginLogin, isAcceptingMessages
 - [ ] server/players/NameAndId (3): appendTo, id, name
 - [ ] util/profiling/Profiler (3): use, get, getDefaultFiller
 - [ ] util/thread/ReentrantBlockableEventLoop (3): scheduleExecutables, runningTask, doRunTask
@@ -259,9 +244,7 @@
 - [ ] world/inventory/TransientCraftingContainer (3): getContainerSize, getItem, removeItemNoUpdate
 - [ ] world/item/ItemDisplayContext (3): getId, $values, getSerializedName
 - [ ] world/level/ClipBlockStateContext (3): getTo, getFrom, isTargetBlock
-- [ ] world/level/LevelWriter (3): setBlockAndUpdate, setBlock, destroyBlock
 - [ ] world/timeline/AttributeTrack (3): validatePeriod, modifier, argumentTrack
-- [ ] server/network/config/SynchronizeRegistriesTask (3): start, sendRegistries, handleResponse
 - [ ] server/packs/repository/FolderRepositorySource (3): loadPacks, discoverPacks, FolderPackDetector.createDirectoryPack
 - [ ] server/rcon/thread/RconThread (3): clearClients, stop, closeSocket
 - [ ] world/entity/player/PlayerEquipment (3): set, get, isEmpty
@@ -269,7 +252,6 @@
 - [ ] world/item/crafting/CampfireCookingRecipe (3): furnaceIcon, getType, recipeBookCategory
 - [ ] world/item/crafting/SmeltingRecipe (3): furnaceIcon, getType, recipeBookCategory
 - [ ] world/item/crafting/SmokingRecipe (3): furnaceIcon, getType, recipeBookCategory
-- [ ] world/item/crafting/TransmuteResult (3): resolve, item, count
 - [ ] world/item/enchantment/EnchantmentInstance (3): weight, enchantment, level
 - [ ] world/item/slot/RangeSlotSource (3): getRequiredParams, provide, slotRange
 - [ ] world/level/biome/BiomeGenerationSettings (3): getCarvers, features, hasFeature
@@ -299,7 +281,6 @@
 - [ ] world/level/levelgen/densityfunction/ScopedDensityBuffer (3): restore, incrementAge, close
 - [ ] world/level/levelgen/material/MaterialSystem (3): getSurfaceDepth, preliminarySurfaceFunction, surfaceExtensions
 - [ ] world/level/levelgen/placement/CountOnEveryLayerPlacement (3): modify, findOnGroundYPosition, isEmpty
-- [ ] world/level/storage/loot/IntLimit (3): createLimiter, validate, clamp
 - [ ] world/level/storage/loot/LootDataType (3): runValidation, runValidationIfPresent, registryKey
 - [ ] world/level/levelgen/densityfunction/generator/EndIslandFunction (3): getHeightValue, Sampler.sampleVolume, Sampler.sampleValue
 - [ ] world/level/levelgen/densityfunction/generator/SimpleDensityFunction (3): compileSampler, rewriteChildren, domainAxes
@@ -309,18 +290,6 @@
 - [ ] world/level/levelgen/feature/treedecorators/AlterGroundDecorator (3): place, placeCircle, placeBlockAt
 - [ ] world/level/levelgen/structure/pieces/StructurePieceSerializationContext (3): fromLevel, registryAccess, structureTemplateManager
 - [ ] world/level/levelgen/structure/structures/JigsawStructure (3): findGenerationPoint, MaxDistance.horizontal, MaxDistance.vertical
-- [ ] world/level/storage/loot/entries/NestedLootTable (3): addUnexpandedEntry, 2.createItemStack, validate
-- [ ] world/level/storage/loot/functions/EnchantedCountIncreaseFunction (3): run, getRequiredParams, validateCustom
-- [ ] world/level/storage/loot/functions/SequenceFunction (3): run, compose, validateCustom
-- [ ] world/level/storage/loot/predicates/BonusLevelTableCondition (3): test, constantValue, validate
-- [ ] world/level/storage/loot/predicates/ExplosionCondition (3): test, constantValue, validate
-- [ ] world/level/storage/loot/predicates/LootItemKilledByPlayerCondition (3): test, requiredContextParams, validate
-- [ ] world/level/storage/loot/predicates/LootItemRandomChanceWithEnchantedBonusCondition (3): test, constantValue, validate
-- [ ] world/level/storage/loot/providers/number/floats/ConditionalValue (3): condition, onTrue, onFalse
-- [ ] world/level/storage/loot/providers/number/floats/ConstantValue (3): getFloatUnsafe, value, validate
-- [ ] world/level/storage/loot/providers/number/floats/UniformGenerator (3): getFloatUnsafe, min, max
-- [ ] world/level/storage/loot/providers/number/ints/ConditionalValue (3): condition, onTrue, onFalse
-- [ ] world/level/storage/loot/providers/number/ints/UniformGenerator (3): getIntUnsafe, min, max
 - [ ] commands/BrigadierExceptions (2): literalIncorrect, readerExpectedDouble
 - [ ] commands/CommandBuildContext (2): simple, 1.enabledFeatures
 - [ ] commands/ExecutionCommandSource (2): handleError, resultConsumer
@@ -335,7 +304,6 @@
 - [ ] advancements/triggers/StartRidingTrigger (2): trigger, TriggerInstance.player
 - [ ] commands/arguments/BooleanArgument (2): getBool, bool
 - [ ] commands/arguments/NbtTagArgument (2): nbtTag, getNbtTag
-- [ ] commands/suggestions/SerializableCustomSuggestion (2): serializable, Type.streamCodec
 - [ ] core/component/DataComponentGetter (2): getOrDefault, getTyped
 - [ ] core/particles/BlockParticleOption (2): streamCodec, getType
 - [ ] core/particles/SimpleParticleType (2): getType, streamCodec
@@ -431,19 +399,8 @@
 - [ ] world/level/levelgen/material/condition/WaterCondition (2): compile, 1.compute
 - [ ] world/level/levelgen/material/condition/YCondition (2): compile, 1.compute
 - [ ] world/level/levelgen/material/rule/BlockRule (2): compile, tryApply
-- [ ] world/level/storage/loot/entries/AlternativesEntry (2): compose, validate
-- [ ] world/level/storage/loot/entries/CompositeEntryBase (2): expandRaw, validate
-- [ ] world/level/storage/loot/entries/SingleEntryContainerBase (2): expandRaw, 1.createItemStack
-- [ ] world/level/storage/loot/entries/UniformContainerBase (2): EntryBase.getWeight, validate
-- [ ] world/level/storage/loot/functions/ApplyExplosionDecay (2): run, validateCustom
-- [ ] world/level/storage/loot/functions/SetItemCountFunction (2): run, validateCustom
-- [ ] world/level/storage/loot/predicates/AllOfCondition (2): constantValue, combine
-- [ ] world/level/storage/loot/predicates/AnyOfCondition (2): constantValue, combine
 - [ ] world/level/levelgen/structure/templatesystem/loader/ResourceManagerTemplateSource (2): load, setResourceManager
 - [ ] world/level/levelgen/structure/templatesystem/loader/TemplateSource (2): load, readStructure
-- [ ] world/level/storage/loot/providers/number/ints/ConstantValue (2): getIntUnsafe, validate
-- [ ] world/level/storage/loot/providers/number/ints/NumberDispatcher (2): cases, defaultValue
-- [ ] world/level/storage/loot/providers/number/ints/Quotient (2): left, right
 - [ ] commands/ParserUtils (1): readWhile
 - [ ] commands/ServerPlayerSuggestionContext (1): permissions
 - [ ] core/ClientAsset (1): ResourceTexture.id
@@ -518,7 +475,6 @@
 - [ ] world/ticks/WorldGenTickAccess (1): schedule
 - [ ] world/timeline/AttributeTrackSampler (1): applyTimeBased
 - [ ] advancements/predicates/entity/EntitySubPredicate (1): and
-- [ ] server/network/config/JoinWorldTask (1): start
 - [ ] server/packs/metadata/MetadataSectionType (1): name
 - [ ] server/packs/repository/PackCompatibility (1): forVersion
 - [ ] server/packs/resources/IoSupplier (1): create
@@ -633,18 +589,10 @@
 - [ ] world/level/levelgen/structure/templatesystem/RuleProcessor (1): processBlock
 - [ ] world/level/levelgen/structure/templatesystem/StructureProcessorList (1): list
 - [ ] world/level/levelgen/structure/templatesystem/TagMatchTest (1): test
-- [ ] world/level/storage/loot/entries/ComposableEntryContainer (1): or
-- [ ] world/level/storage/loot/entries/EmptyLootItem (1): createItemStack
-- [ ] world/level/storage/loot/entries/ExpandableContainerBase (1): expandRaw
 - [ ] world/level/levelgen/structure/pools/alias/DirectPoolAlias (1): forEachResolved
 - [ ] world/level/levelgen/structure/pools/alias/RandomGroupPoolAlias (1): forEachResolved
 - [ ] world/level/levelgen/structure/pools/alias/RandomPoolAlias (1): forEachResolved
 - [ ] world/level/levelgen/structure/templatesystem/loader/DirectoryTemplateSource (1): load
-- [ ] world/level/storage/loot/providers/number/BinaryProvider (1): validate
-- [ ] world/level/storage/loot/providers/number/ConditionalProvider (1): validate
-- [ ] world/level/storage/loot/providers/number/DistributionProvider (1): validate
-- [ ] world/level/storage/loot/providers/number/RangeProvider (1): validate
-- [ ] world/level/storage/loot/providers/number/ints/WeightedListValue (1): distribution
 
 ## 2. 플레이 중 실행, Rust에 이름이 있음
 
@@ -793,7 +741,6 @@
 - [ ] world/level/chunk/storage/SerializableChunkData (11): parse, read, copyOf, write, saveTicks, postLoadChunk, packStructureData, unpackStructureStart
 - [ ] world/level/levelgen/feature/treedecorators/TreeDecorator (11): Context.placeVine, Context.setBlock, Context.isAir, Context.checkBlock, Context.level, Context.random, Context.logs, Context.leaves
 - [ ] util/ARGB (10): red, green, blue, color, opaque, transparent, colorFromFloat, colorFromVector3f
-- [ ] advancements/predicates/LocationPredicate (10): matches, position, biomes, structures, dimension, smokey, light, block
 - [ ] commands/arguments/EntityArgument (10): getEntity, getEntities, getOptionalEntities, getPlayers, parse, 1.encode, entity, entities
 - [ ] commands/execution/ExecutionContext (10): createTopFrame, queueInitialCommandExecution, queueNext, runCommandQueue, pushNewCommands, tracer, profiler, forkLimit
 - [ ] server/level/ClientInformation (10): createDefault, language, viewDistance, chatVisibility, chatColors, modelCustomisation, mainHand, textFilteringEnabled
@@ -852,7 +799,6 @@
 - [ ] world/entity/ai/util/GoalUtils (8): hasGroundPathNavigation, mobRestricted, isOutsideLimits, isRestricted, isNotStable, isWater, hasMalus, isSolid
 - [ ] world/level/levelgen/structure/StructureCheck (8): checkStart, canCreateStructure, tryLoadFromStorage, deduplicateEmptyMap, onStructureLoad, storeFullResults, checkStructureInfo, incrementReference
 - [ ] world/level/levelgen/synth/NormalNoise (8): create, Parameters.validate, Parameters.baseAmplitude, Parameters.baseOctave, Parameters.octaveCount, Parameters.normalize, Parameters.amplitudeModifiers, OctaveInfo.seed
-- [ ] world/level/storage/loot/LootTable (8): createStackSplitter, getRandomItemsRaw, getRandomItems, getParamSet, validate, fill, shuffleAndSplitItems, getAvailableSlots
 - [ ] world/level/levelgen/feature/trunkplacers/FancyTrunkPlacer (8): placeTrunk, makeLimb, getSteps, getLogAxis, trimBranches, makeBranches, treeShape, FoliageCoords.getBranchBase
 - [ ] advancements/AdvancementProgress (7): update, isDone, hasProgress, grantProgress, getCriterion, isCriterionDone, getRemainingCriteria
 - [ ] core/AxisCycle (7): between, 1.cycle, 1.inverse, 2.cycle, 2.inverse, 3.cycle, 3.inverse
@@ -870,6 +816,7 @@
 - [ ] world/item/ItemStackTemplate (7): fromNonEmptyStack, fromStack, item, count, components, create, validate
 - [ ] advancements/predicates/entity/MovementPredicate (7): x, y, z, speed, horizontalSpeed, verticalSpeed, fallDistance
 - [ ] server/packs/resources/MultiPackResourceManager (7): getResource, listPacks, close, getPackFilterSection, listResources, listResourceStacks, checkTrailingDirectoryPath
+- [ ] world/entity/variant/PriorityProvider (7): select, pick, SelectorCondition.alwaysTrue, Selector.condition, Selector.priority, UnpackedEntry.entry, UnpackedEntry.priority
 - [ ] world/item/component/Consumable (7): startConsuming, canConsume, consumeTicks, shouldEmitParticlesAndSounds, onConsume, emitParticlesAndSounds, getConsumingSound
 - [ ] world/item/component/TypedEntityData (7): of, stripId, getType, loadInto, getUnsafe, 1.encode, 1.asNbtOps
 - [ ] world/item/crafting/TransmuteRecipe (7): computeResultSize, display, resultDisplay, stackDisplay, minMaterialCount, maxMaterialCount, createPlacementInfo
@@ -887,7 +834,6 @@
 - [ ] world/entity/monster/breeze/BreezeAi (7): getActivities, initCoreActivity, initIdleActivity, initFightActivity, updateActivity, SlideToTargetSink.start, SlideToTargetSink.stop
 - [ ] world/level/block/sounds/BlockSoundSet (7): volume, pitch, breakSound, stepSound, placeSound, hitSound, fallSound
 - [ ] world/level/levelgen/structure/templatesystem/BlockAgeProcessor (7): processBlock, maybeReplaceFullStoneBlock, maybeReplaceStairs, maybeReplaceSlab, maybeReplaceObsidian, getRandomFacingStairs, getRandomBlock
-- [ ] world/level/storage/loot/predicates/LootItemCondition (7): validateConstantConditions, ContextUser.constantValue, ConstantConditionEvaluationContext.create, ConstantConditionEvaluationContext.push, ConstantConditionEvaluationContext.pop, ConstantConditionEvaluationContext.contextKeySet, canPass
 - [ ] world/level/levelgen/densityfunction/op/upscale/UpscaleFunction (7): Axis.planUpsample, Sampler.sampleVolume, Sampler.sampleAndUpscale, compileSampler, rewriteChildren, domainAxes, Mode.sampleCount
 - [ ] advancements/AdvancementTree (6): get, addAll, tryInsert, roots, nodes, repositionNodes
 - [ ] core/UUIDUtil (6): uuidFromIntArray, uuidToIntArray, leastMostToIntArray, createOfflinePlayerUUID, createOfflineProfile, 1.encode
@@ -949,6 +895,7 @@
 - [ ] commands/arguments/ParticleArgument (5): particle, getParticle, parse, readParticleType, readParticle
 - [ ] commands/arguments/ResourceOrIdArgument (5): createGrammar, parse, Simple.convert, Simple.getResource, ReferenceResult.parse
 - [ ] commands/arguments/ScoreHolderArgument (5): getNames, scoreHolder, scoreHolders, parse, ContextFreeResult.getNames
+- [ ] server/bossevents/CustomBossEvents (5): onPlayerConnect, onPlayerDisconnect, get, create, getEvents
 - [ ] server/commands/TeleportCommand (5): teleportToPos, getRelatives, formatDouble, performTeleport, register
 - [ ] world/damagesource/DamageType (5): msgId, scaling, exhaustion, effects, deathMessageType
 - [ ] world/entity/EntityEquipment (5): set, get, isEmpty, tick, setAll
@@ -962,6 +909,7 @@
 - [ ] server/packs/repository/BuiltInPackSource (5): loadPacks, listBundledPacks, populatePackList, discoverPacksInPath, pathToId
 - [ ] world/entity/animal/AgeableWaterCreature (5): getAmbientSoundInterval, handleAirSupply, baseTick, isPushedByFluid, checkSurfaceAgeableWaterCreatureSpawnRules
 - [ ] world/entity/player/PlayerSkin (5): Patch.create, Patch.body, Patch.cape, Patch.elytra, Patch.model
+- [ ] world/entity/variant/VariantUtils (5): getDefaultOrAny, getAny, writeVariant, readVariant, selectVariantToSpawn
 - [ ] world/item/component/MapDecorations (5): withDecoration, decorations, Entry.x, Entry.z, Entry.rotation
 - [ ] world/item/crafting/BrewingRecipe (5): getInput, getReagent, getType, isSpecial, group
 - [ ] world/item/crafting/SmithingTransformRecipe (5): templateIngredient, baseIngredient, additionIngredient, createPlacementInfo, display
@@ -1005,10 +953,7 @@
 - [ ] world/level/levelgen/feature/VegetationPatchFeature (5): place, placeGroundPatch, distributeVegetation, placeVegetation, placeGround
 - [ ] world/level/block/state/pattern/BlockPattern (5): matches, find, createLevelCache, translateAndRotate, BlockCacheLoader.load
 - [ ] world/level/block/state/properties/Property (5): value, getValueClass, generateHashCode, Value.value, getName
-- [ ] world/level/levelgen/structure/pools/FeaturePoolElement (5): getSize, getShuffledJigsawBlocks, getBoundingBox, getType, place
 - [ ] world/level/levelgen/structure/pools/JigsawJunction (5): getSourceX, getSourceGroundY, getSourceZ, serialize, deserialize
-- [ ] world/level/storage/loot/functions/SetNameFunction (5): getRequiredParams, createResolver, run, Target.getSerializedName, Target.component
-- [ ] world/level/storage/loot/predicates/LocationCheck (5): test, requiredContextParams, validate, predicate, offset
 - [ ] core/QuartPos (4): fromBlock, toBlock, fromSection, toSection
 - [ ] server/ServerFunctionManager (4): tick, executeTagFunctions, replaceLibrary, postReload
 - [ ] sounds/Music (4): sound, minDelay, maxDelay, replaceCurrentMusic
@@ -1016,6 +961,7 @@
 - [ ] util/CubicSpline (4): sample, Multipoint.linearExtend, Multipoint.sample, Constant.value
 - [ ] world/Container (4): getMaxStackSize, getSlot, 1.get, 1.set
 - [ ] world/DifficultyInstance (4): getEffectiveDifficulty, getSpecialMultiplier, calculateDifficulty, isHarderThan
+- [ ] advancements/predicates/DataComponentMatchers (4): test, isEmpty, exact, partial
 - [ ] advancements/predicates/ItemPredicate (4): test, items, count, components
 - [ ] advancements/triggers/InventoryChangeTrigger (4): trigger, TriggerInstance.matches, TriggerInstance.player, TriggerInstance$Slots.matches
 - [ ] advancements/triggers/ItemUsedOnLocationTrigger (4): trigger, TriggerInstance.matches, TriggerInstance.validate, TriggerInstance.player
@@ -1095,11 +1041,6 @@
 - [ ] world/level/levelgen/feature/foliageplacers/PineFoliagePlacer (4): createFoliage, foliageRadius, foliageHeight, shouldSkipLocation
 - [ ] world/level/levelgen/feature/rootplacers/MangroveRootPlacer (4): placeRoots, simulateRoots, potentialRootPositions, canPlaceRoot
 - [ ] world/level/levelgen/structure/pools/JigsawPlacement (4): addPieces, isStartTooCloseToWorldHeightLimits, getRandomNamedJigsaw, Placer.tryPlacingChildren
-- [ ] world/level/storage/loot/functions/CopyComponentsFunction (4): getRequiredParams, run, BlockEntitySource.get, BlockEntitySource.contextParam
-- [ ] world/level/storage/loot/predicates/LootItemRandomChanceCondition (4): test, constantValue, validate, chance
-- [ ] world/level/storage/loot/predicates/MatchTool (4): requiredContextParams, validate, test, predicate
-- [ ] world/level/storage/loot/predicates/WeatherCheck (4): constantValue, validate, isRaining, isThundering
-- [ ] world/level/storage/loot/providers/number/ints/BinomialDistributionGenerator (4): getIntUnsafe, validate, n, p
 - [ ] advancements/AdvancementHolder (3): id, value, wrap
 - [ ] advancements/CriterionProgress (3): isDone, grant, getObtained
 - [ ] core/GlobalPos (3): of, dimension, pos
@@ -1156,6 +1097,7 @@
 - [ ] world/item/DyeColor (3): getId, byId, getSerializedName
 - [ ] world/level/BlockAndLightGetter (3): getBrightness, getRawBrightness, canSeeSky
 - [ ] world/level/Explosion (3): BlockInteraction.$values, getDefaultDamageSource, getIndirectSourceEntity
+- [ ] world/level/LevelWriter (3): setBlockAndUpdate, setBlock, destroyBlock
 - [ ] world/scores/PlayerScores (3): get, getOrCreate, listRawScores
 - [ ] world/scores/ScoreHolder (3): forNameOnly, 2.getScoreboardName, 2.getFeedbackDisplayName
 - [ ] world/scores/TeamColor (3): byName, textColor, getSerializedName
@@ -1183,6 +1125,7 @@
 - [ ] world/item/crafting/CraftingInput (3): ofPositioned, isEmpty, Positioned.input
 - [ ] world/item/crafting/Recipe (3): isSpecial, CommonInfo.showNotification, display
 - [ ] world/item/crafting/SimpleSmithingRecipe (3): showNotification, placementInfo, group
+- [ ] world/item/crafting/TransmuteResult (3): resolve, item, count
 - [ ] world/item/enchantment/ConditionalEffect (3): validate, effect, requirements
 - [ ] world/item/slot/SlotCollection (3): of, 2.replaceSlotItems, 1.replaceSlotItems
 - [ ] world/level/block/AbstractCrystalClusterBlock (3): getShape, updateShape, canSurvive
@@ -1237,7 +1180,6 @@
 - [ ] world/level/levelgen/feature/SpeleothemFeature (3): place, getTipDirection, createPatchOfBaseBlocks
 - [ ] world/level/levelgen/placement/PlacedFeature (3): place, feature, placement
 - [ ] world/level/levelgen/synth/SmearedPerlinNoise (3): computeFudgeY, addToVolume, range
-- [ ] world/level/storage/loot/LootPool (3): addRandomItem, addRandomItems, validate
 - [ ] world/entity/ai/behavior/warden/Sniffing (3): canStillUse, start, stop
 - [ ] world/entity/ai/goal/target/NearestHealableRaiderTargetGoal (3): getCooldown, decrementCooldown, canUse
 - [ ] world/level/levelgen/feature/foliageplacers/AcaciaFoliagePlacer (3): createFoliage, foliageHeight, shouldSkipLocation
@@ -1253,11 +1195,6 @@
 - [ ] world/level/levelgen/structure/structures/WoodlandMansionStructure (3): findGenerationPoint, generatePieces, afterPlace
 - [ ] world/level/levelgen/structure/templatesystem/ProcessorRule (3): test, getOutputState, getOutputTag
 - [ ] world/level/levelgen/structure/templatesystem/StructureProcessor (3): finalizeProcessing, evaluatesEntirePieceState, processBlock
-- [ ] world/level/storage/loot/functions/EnchantRandomlyFunction (3): getRequiredParams, run, enchantItem
-- [ ] world/level/storage/loot/functions/EnchantWithLevelsFunction (3): getRequiredParams, validateCustom, run
-- [ ] world/level/storage/loot/functions/ExplorationMapFunction (3): getRequiredParams, run, claimStructureAt
-- [ ] world/level/storage/loot/predicates/EnchantmentActiveCheck (3): validate, requiredContextParams, active
-- [ ] world/level/storage/loot/predicates/MatchBlock (3): test, requiredContextParams, validate
 - [ ] server/ServerFunctionLibrary (2): getTag, reload
 - [ ] util/ByIdMap (2): createSortedArray, continuous
 - [ ] util/InclusiveRange (2): minInclusive, maxInclusive
@@ -1287,11 +1224,11 @@
 - [ ] commands/arguments/IntegerArgument (2): getInteger, integer
 - [ ] commands/arguments/LootTableArgument (2): lootTable, getLootTable
 - [ ] commands/execution/CommandQueueEntry (2): execute, frame
+- [ ] commands/suggestions/SerializableCustomSuggestion (2): serializable, Type.streamCodec
 - [ ] server/commands/DamageCommand (2): damage, register
 - [ ] server/commands/DifficultyCommand (2): register, setDifficulty
 - [ ] server/commands/KickCommand (2): kickPlayers, register
 - [ ] server/commands/KillCommand (2): kill, register
-- [ ] server/commands/LootContextSources (2): decorate, addContextSources
 - [ ] server/commands/OpCommand (2): opPlayers, register
 - [ ] server/commands/ParticleCommand (2): register, sendParticles
 - [ ] server/commands/PlaySoundCommand (2): register, source
@@ -1431,16 +1368,6 @@
 - [ ] world/level/levelgen/structure/structures/OceanRuinStructure (2): findGenerationPoint, generatePieces
 - [ ] world/level/levelgen/structure/structures/SwampHutPiece (2): postProcess, spawnCat
 - [ ] world/level/levelgen/structure/templatesystem/CappedProcessor (2): evaluatesEntirePieceState, finalizeProcessing
-- [ ] world/level/storage/loot/functions/CopyBlockState (2): getRequiredParams, run
-- [ ] world/level/storage/loot/functions/FilteredFunction (2): run, validateCustom
-- [ ] world/level/storage/loot/functions/LimitCount (2): validateCustom, run
-- [ ] world/level/storage/loot/functions/SetComponentsFunction (2): validateCustom, run
-- [ ] world/level/storage/loot/functions/SetEnchantmentsFunction (2): validateCustom, run
-- [ ] world/level/storage/loot/functions/SetItemDamageFunction (2): validateCustom, run
-- [ ] world/level/storage/loot/functions/SetOminousBottleAmplifierFunction (2): validateCustom, run
-- [ ] world/level/storage/loot/functions/SetPotionFunction (2): validateCustom, run
-- [ ] world/level/storage/loot/providers/number/DispatcherProvider (2): validate, Case.validate
-- [ ] world/level/storage/loot/providers/number/floats/ContextFloatProvider (2): getFloat, getFloatOrThrow
 - [ ] advancements/AdvancementRewards (1): grant
 - [ ] commands/CommandResultCallback (1): 1.onResult
 - [ ] server/Main (1): 1.run
@@ -1483,7 +1410,6 @@
 - [ ] core/dispenser/TransformBlockDispenseBehavior (1): transformer
 - [ ] core/particles/ParticleTypes (1): 1.streamCodec
 - [ ] core/particles/PowerParticleOption (1): create
-- [ ] server/commands/ComputeCommand (1): register
 - [ ] server/commands/DebugCommand (1): register
 - [ ] server/commands/DialogCommand (1): register
 - [ ] server/commands/EmoteCommands (1): register
@@ -1761,17 +1687,10 @@
 - [ ] world/level/levelgen/structure/templatesystem/GravityProcessor (1): processBlock
 - [ ] world/level/levelgen/structure/templatesystem/LiquidSettings (1): getSerializedName
 - [ ] world/level/levelgen/structure/templatesystem/RuleTest (1): testAgainstWorldState
-- [ ] world/level/storage/loot/entries/LootItem (1): createItemStack
-- [ ] world/level/storage/loot/functions/DiscardItem (1): validateCustom
-- [ ] world/level/storage/loot/functions/LootItemFunction (1): decorate
-- [ ] world/level/storage/loot/functions/SetInstrumentFunction (1): validateCustom
-- [ ] world/level/storage/loot/functions/SmeltItemFunction (1): validateCustom
 - [ ] world/level/levelgen/densityfunction/op/upscale/PolymorphicUpscaler (1): makeMonomorphicDelegate
 - [ ] world/level/levelgen/structure/pools/alias/PoolAliasLookup (1): create
 - [ ] world/level/levelgen/structure/templatesystem/rule/blockentity/AppendLoot (1): apply
 - [ ] world/level/levelgen/structure/templatesystem/rule/blockentity/Passthrough (1): apply
-- [ ] world/level/storage/loot/providers/number/floats/EnchantmentLevelProvider (1): amount
-- [ ] world/level/storage/loot/providers/number/ints/ContextIntProvider (1): getInt
 
 ## 3. 서버 시작 때만 실행
 
@@ -1895,14 +1814,8 @@
 - **world/level/saveddata/maps** (1): MapDecorationTypes
 - **world/level/storage** (1): LevelDataAndDimensions
 - **world/level/storage/loot** (1): BuiltInLootTables
-- **world/level/storage/loot/entries** (1): LootPoolEntries
-- **world/level/storage/loot/functions** (5): CopyCustomDataFunction, ListOperation, LootItemFunctions, SetRandomDyesFunction, SetRandomPotionFunction
 - **world/level/storage/loot/parameters** (1): LootContextParamSets
-- **world/level/storage/loot/predicates** (1): LootItemConditionTypes
 - **world/level/storage/loot/providers/nbt** (1): NbtProviders
-- **world/level/storage/loot/providers/number** (3): AggregateProvider, EnvironmentAttributeProvider, PowerProvider
-- **world/level/storage/loot/providers/number/floats** (3): ContextFloatProviderTypes, ContextFloatProviders, ResolvableFloat
-- **world/level/storage/loot/providers/number/ints** (4): ContextIntProviderTypes, ContextIntProviders, ResolvableInt, Sum
 - **world/level/storage/loot/providers/score** (1): ScoreboardNameProviders
 - **world/level/timers** (1): TimerCallbacks
 - **world/scores** (1): Team
@@ -1910,7 +1823,7 @@
 
 ## 4. 로드됐지만 의미 있는 메서드는 실행 안 됨
 
-- **advancements/predicates** (8): CollectionContentsPredicate, CollectionCountsPredicate, CollectionPredicate, DistancePredicate, FluidPredicate, InputPredicate, LightPredicate, SlotsPredicate
+- **advancements/predicates** (6): CollectionContentsPredicate, CollectionCountsPredicate, CollectionPredicate, DistancePredicate, InputPredicate, SlotsPredicate
 - **advancements/predicates/entity** (12): DistanceToPlayerPredicate, EntityEffectsPredicate, EntityNbtPredicate, EntityPartialComponentsPredicate, EntitySlotsPredicate, EntityTagPredicate, FishingHookPredicate, LightningBoltPredicate, PassengerPredicate, SteppingOnPredicate, TargetedEntityPredicate, TeamPredicate
 - **advancements/triggers** (2): CriterionTrigger, DefaultBlockInteractionTrigger
 - **commands** (5): CacheableFunction, CommandPermissionLevels, CommandSigningContext, CommandSource, FunctionInstantiationException
@@ -2025,15 +1938,9 @@
 - **world/level/portal** (1): PortalForcer
 - **world/level/saveddata/maps** (4): MapBanner, MapDecoration, MapDecorationType, MapFrame
 - **world/level/storage** (4): FileNameDateFormatter, LevelStorageException, LevelSummary, ServerLevelData
-- **world/level/storage/loot** (4): ContainerComponentManipulator, ContainerComponentManipulators, FloatRangePredicate, IntRangePredicate
-- **world/level/storage/loot/entries** (5): DynamicLoot, EntryGroup, SequentialEntry, SlotLoot, TagEntry
-- **world/level/storage/loot/functions** (18): CopyNameFunction, FillPlayerHead, FunctionUserBuilder, ModifyContainerContents, SetAttributesFunction, SetBannerPatternFunction, SetBookCoverFunction, SetContainerContents, SetContainerLootTable, SetCustomDataFunction, SetCustomModelDataFunction, SetFireworkExplosionFunction, SetFireworksFunction, SetItemFunction, SetLoreFunction, SetWritableBookPagesFunction, SetWrittenBookPagesFunction, ToggleTooltips
+- **world/level/storage/loot** (2): ContainerComponentManipulator, ContainerComponentManipulators
 - **world/level/storage/loot/parameters** (1): LootContextParams
-- **world/level/storage/loot/predicates** (7): ConditionUserBuilder, EntityHasScoreCondition, EnvironmentAttributeCheck, FloatValueCheck, IntValueCheck, LootPredicates, TimeCheck
 - **world/level/storage/loot/providers/nbt** (2): ContextNbtProvider, StorageNbtProvider
-- **world/level/storage/loot/providers/number** (2): StoredNumberAccess, UnaryProvider
-- **world/level/storage/loot/providers/number/floats** (24): Absolute, Average, Ceiling, Cosine, Difference, EnvironmentAttributeValue, Floor, FromInt, Length, Maximum, Minimum, Modulus, Negate, NumberDispatcher, Power, Product, Quotient, Round, Sine, SquareRoot, StorageValue, Sum, Truncate, WeightedListValue
-- **world/level/storage/loot/providers/number/ints** (15): Absolute, Average, Difference, EnvironmentAttributeValue, FloorModulus, FloorQuotient, FromFloat, Maximum, Minimum, Modulus, Negate, Power, Product, ScoreboardValue, StorageValue
 - **world/level/storage/loot/providers/score** (2): ContextScoreboardNameProvider, FixedScoreboardNameProvider
 - **world/level/timers** (2): FunctionCallback, FunctionTagCallback
 - **world/level/validation** (1): ContentValidationException
@@ -2152,7 +2059,6 @@
 - **world/level/lighting** (1): SpatialLongSet
 - **world/level/redstone** (3): ExperimentalRedstoneWireEvaluator, InstantNeighborUpdater, Redstone
 - **world/level/storage** (4): LevelVersion, ValueInput, ValueOutput, WritableLevelData
-- **world/level/storage/loot/entries** (1): LootPoolEntry
 - **world/level/storage/loot/providers/nbt** (1): NbtProvider
 - **world/level/storage/loot/providers/score** (1): ScoreboardNameProvider
 - **world/level/timers** (1): TimerCallback
