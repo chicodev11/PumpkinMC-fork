@@ -141,8 +141,14 @@ impl JavaClient {
                         // Vanilla `EnchantmentHelper.onHitBlock` before `state.attack`.
                         crate::enchantment::EnchantmentHelper::on_hit_block(
                             &player.inventory().held_item(),
-                            entity,
+                            player.as_ref(),
+                            Some(player),
+                            Some((
+                                &player.living_entity,
+                                &pumpkin_data::data_component_impl::EquipmentSlot::MAIN_HAND,
+                            )),
                             position.to_centered_f64(),
+                            state,
                         );
                         server
                             .block_registry

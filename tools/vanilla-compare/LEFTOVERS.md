@@ -22,3 +22,9 @@
 - 풍화 구리 블록, DropExperienceBlock, DataComponentMatchers.
 - Loot (datapacks only): `inputs` of a number provider and `value` of a `loot_table` entry do not take a `#tag`; a `min`/`max` state predicate compares only integer properties; loot tables are not validated against their context (`ValidationContext`); stacks of items behind a disabled feature flag are not dropped from the result.
 - Recipes (datapacks only): `crafting_special_*` recipes with changed ingredients or results keep vanilla's; `filter` blocks of a `pack.mcmeta` do not remove recipes; recipes with items behind a disabled feature flag are not dropped; a `count` over the result's stack size is not rejected.
+
+## Enchantments and items (datapack only unless noted)
+
+- Enchantment block predicates other than `matching_block_tag`, `matching_blocks`, `matching_fluids`, `unobstructed` and `all_of` count as true; `block_state` providers other than the simple one, lists in `immune_blocks`, mob effect tags in `to_apply` and custom sound names are not read; the description is reduced to a string.
+- `change_item_damage` for a projectile hit or a weapon that is not held; a negative durability change does nothing.
+- `placed_block` advancement conditions only look at the block, not at the item or the location.

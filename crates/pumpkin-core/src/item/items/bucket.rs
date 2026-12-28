@@ -132,8 +132,12 @@ pub(crate) fn create_filled_result(
                 .main_inventory
                 .read()
                 .unwrap_or_else(std::sync::PoisonError::into_inner);
-            inv.iter().any(|s| s.are_equal(&filled))
-        };
+            inv.iter()
+                .any(|s| s.are_items_and_components_equal(&filled))
+        } || player
+            .inventory
+            .off_hand_item()
+            .are_items_and_components_equal(&filled);
         if has_item {
             return;
         }
@@ -149,9 +153,7 @@ pub(crate) fn create_filled_result(
             player.sync_inventory_to_client();
         }
         if !was_added && !filled.is_empty() {
-            player
-                .world()
-                .drop_stack(&player.position().to_block_pos(), filled);
+            player.spawn_dropped_item(filled);
         }
     }
 }
@@ -161,7 +163,7 @@ pub(crate) fn give_filled_mob_bucket(stack: &mut ItemStack, player: &Player, buc
 }
 
 pub(crate) fn fill_bucket_stack(stack: &mut ItemStack, player: &Player, item: &'static Item) {
-    give_filled_bucket_stack(stack, player, ItemStack::new(1, item), true);
+    create_filled_result(stack, player, ItemStack::new(1, item), true);
 }
 
 fn fill_mob_bucket_stack(
@@ -270,7 +272,8 @@ fn apply_sulfur_cube_content(bucket_stack: &ItemStack, mob: &dyn EntityBase) {
 
 fn give_player_bucket_item(player: &Player, hand: Hand, item: &'static Item) {
     let mut held_stack = player.inventory.get_stack_in_hand(hand);
-    fill_bucket_stack(&mut held_stack, player, item);
+    // Vanilla triggers `FILLED_BUCKET` for picked up blocks and mobs only.
+    give_filled_bucket_stack(&mut held_stack, player, ItemStack::new(1, item), true);
     player.inventory.set_stack_in_hand(hand, held_stack);
 }
 
@@ -388,55 +391,31 @@ fn can_be_replaced_by_fluid(block: &Block, state: &BlockState) -> bool {
         && (state.replaceable() || !state.is_solid())
 }
 
+/// Vanilla `SolidBucketItem.emptyContents` (dispensers): only air is filled. Players place
+/// powder snow like any block.
 fn try_place_powder_snow(
     world: &Arc<World>,
     pos: BlockPos,
     direction: BlockDirection,
-    player: Option<&Player>,
 ) -> Option<BlockPos> {
-    let state = world.get_block_state(&pos);
-    let target_pos = if state.replaceable() {
-        pos
-    } else {
-        pos.offset(direction.to_offset())
-    };
-    let target_state = world.get_block_state(&target_pos);
-    if !target_state.is_air() && !target_state.is_liquid() && !target_state.replaceable() {
+    let target_pos = pos.offset(direction.to_offset());
+    if !world.is_in_build_limit(target_pos) || !world.get_block_state(&target_pos).is_air() {
         return None;
-    }
-    if !target_state.is_air() && !target_state.is_liquid() {
-        world.break_block(&target_pos, None, BlockFlags::NOTIFY_ALL);
     }
     world.set_block_state(
         &target_pos,
         Block::POWDER_SNOW.default_state.id,
         BlockFlags::NOTIFY_ALL,
     );
-    // Vanilla SolidBucketItem.playEmptySound: level.playSound(player, pos, ..).
-    match player {
-        Some(p) => world.play_block_sound_expect(
-            p,
-            Sound::ItemBucketEmptyPowderSnow,
-            SoundCategory::Blocks,
-            target_pos,
-        ),
-        None => world.play_block_sound(
-            Sound::ItemBucketEmptyPowderSnow,
-            SoundCategory::Blocks,
-            target_pos,
-        ),
-    }
-    world.emit_block_game_event(
-        player.map(|p| p as &dyn EntityBase),
-        GameEvent::FluidPlace,
-        &target_pos,
+    world.emit_block_game_event(None, GameEvent::FluidPlace, &target_pos);
+    world.play_block_sound(
+        Sound::ItemBucketEmptyPowderSnow,
+        SoundCategory::Blocks,
+        target_pos,
     );
     Some(target_pos)
 }
 
-/// Vanilla `LiquidBlockContainer.canPlaceLiquid` for a block that can be waterlogged: not a
-/// double slab, and a barrier only for a creative player. A waterlogged block takes the water
-/// too, without changing.
 fn can_place_water_in(block: &Block, state: &BlockState, player: Option<&Player>) -> bool {
     block.is_waterloggable()
         && !crate::block::fluid::physics::is_double_slab(state.id)
@@ -473,7 +452,7 @@ fn try_place_liquid(
         return Some(pos.offset(direction.to_offset()));
     }
     if item.id == Item::POWDER_SNOW_BUCKET.id {
-        return try_place_powder_snow(world, pos, direction, player);
+        return try_place_powder_snow(world, pos, direction);
     }
 
     let (block, state) = world.get_block_and_state(&pos);
@@ -533,6 +512,7 @@ fn finish_empty_filled_bucket(
     world: &Arc<World>,
     bucket_stack: &ItemStack,
     place_pos: BlockPos,
+    mob_pos: BlockPos,
     player: Option<&Player>,
 ) {
     // Vanilla BucketItem.playEmptySound: level.playSound(user, ...) leaves out the user, whose
@@ -543,32 +523,33 @@ fn finish_empty_filled_bucket(
     };
     let item = bucket_stack.item;
     let evaporated = bucket_evaporates(item, world, &place_pos);
-    if item.id == Item::SULFUR_CUBE_BUCKET.id {
-        play(get_empty_sound(item), SoundCategory::Neutral);
-    } else if item.id != Item::POWDER_SNOW_BUCKET.id && !evaporated {
-        let sound_category = if get_mob_for_bucket(item).is_some() {
-            SoundCategory::Neutral
+    if item.id == Item::SULFUR_CUBE_BUCKET.id
+        || (item.id != Item::POWDER_SNOW_BUCKET.id && !evaporated)
+    {
+        // `MobBucketItem.playEmptySound` plays the sound without the game event.
+        if get_mob_for_bucket(item).is_some() {
+            play(get_empty_sound(item), SoundCategory::Neutral);
         } else {
-            SoundCategory::Blocks
-        };
-
-        play(get_empty_sound(item), sound_category);
-        world.emit_block_game_event(
-            player.map(|p| p as &dyn EntityBase),
-            GameEvent::FluidPlace,
-            &place_pos,
-        );
-    } else if get_mob_for_bucket(item).is_some() && evaporated {
-        play(get_empty_sound(item), SoundCategory::Neutral);
+            play(get_empty_sound(item), SoundCategory::Blocks);
+            world.emit_block_game_event(
+                player.map(|p| p as &dyn EntityBase),
+                GameEvent::FluidPlace,
+                &place_pos,
+            );
+        }
     }
 
     if let Some((entity_type, _)) = get_mob_for_bucket(item) {
         let spawn_coord = Vector3::new(
-            f64::from(place_pos.0.x) + 0.5,
-            f64::from(place_pos.0.y),
-            f64::from(place_pos.0.z) + 0.5,
+            f64::from(mob_pos.0.x) + 0.5,
+            f64::from(mob_pos.0.y)
+                + super::spawn_egg::spawn_y_offset(world, &mob_pos, entity_type, false),
+            f64::from(mob_pos.0.z) + 0.5,
         );
         let mob = from_type(entity_type, spawn_coord, world, Uuid::new_v4());
+        let yaw = pumpkin_util::math::wrap_degrees(rand::random::<f32>() * 360.0);
+        mob.get_entity().set_rotation(yaw, 0.0);
+        mob.get_entity().head_yaw.store(yaw);
         if mob.get_mob().and_then(|mob| mob.as_bucketable()).is_some() {
             crate::entity::mob::spawn::finalize_spawn(
                 &mob,
@@ -582,9 +563,9 @@ fn finish_empty_filled_bucket(
                 mob.clone(),
                 crate::plugin::api::events::entity::creature_spawn::CreatureSpawnReason::Bucket,
                 player_arc,
-            ) && let Some(fish) = mob.get_mob().and_then(|mob| mob.as_fish())
+            ) && let Some(bucket_mob) = mob.get_mob()
             {
-                fish.play_ambient_sound();
+                bucket_mob.play_ambient_sound();
             }
         } else {
             apply_mob_bucket_components(bucket_stack, mob.as_ref(), player);
@@ -593,7 +574,7 @@ fn finish_empty_filled_bucket(
         world.emit_block_game_event(
             player.map(|p| p as &dyn EntityBase),
             GameEvent::EntityPlace,
-            &place_pos,
+            &mob_pos,
         );
     }
 }
@@ -614,7 +595,7 @@ pub(crate) fn dispense_filled_bucket_at(
     ) else {
         return false;
     };
-    finish_empty_filled_bucket(world, bucket_stack, place_pos, None);
+    finish_empty_filled_bucket(world, bucket_stack, place_pos, place_pos, None);
     true
 }
 
@@ -723,6 +704,10 @@ impl ItemBehaviour for FilledBucketItem {
     }
 
     fn normal_use_with_hand(&self, item: &Item, player: &Player, yaw: f32, pitch: f32, hand: Hand) {
+        // `SolidBucketItem` is a block item: it only acts on a clicked block.
+        if item.id == Item::POWDER_SNOW_BUCKET.id {
+            return;
+        }
         let world = player.world();
         let (start_pos, end_pos) = self.get_start_and_end_pos_with_rotation(player, yaw, pitch);
         let hit = world.clip(&pumpkin_world::clip::ClipContext::new(
@@ -741,6 +726,23 @@ impl ItemBehaviour for FilledBucketItem {
             return;
         }
         let is_sneaking = player.get_entity().is_sneaking();
+        // Vanilla `placePos`: a clicked liquid container gets the mob, even when the water went
+        // to the block next to it.
+        let clicked_block = world.get_block(&pos);
+        let mob_pos = if *bucket_content(item) == Fluid::WATER
+            && (clicked_block.is_waterloggable()
+                || [
+                    &Block::KELP,
+                    &Block::KELP_PLANT,
+                    &Block::SEAGRASS,
+                    &Block::TALL_SEAGRASS,
+                ]
+                .contains(&clicked_block))
+        {
+            pos
+        } else {
+            pos.offset(direction.to_offset())
+        };
 
         // Paper fires PlayerBucketEmptyEvent before the fluid is placed, and a cancel stops it.
         if let Some(server) = world.server.upgrade()
@@ -766,13 +768,20 @@ impl ItemBehaviour for FilledBucketItem {
         };
 
         let bucket_stack = player.inventory.get_stack_in_hand(hand);
-        finish_empty_filled_bucket(&world, &bucket_stack, place_pos, Some(player));
+        finish_empty_filled_bucket(&world, &bucket_stack, place_pos, mob_pos, Some(player));
+        if *bucket_content(item) != Fluid::EMPTY {
+            player.trigger_advancement(
+                crate::entity::player::advancement::trigger::AdvancementTrigger::PlacedBlock {
+                    block_id: world.get_block(&mob_pos).registry_name(),
+                },
+            );
+        }
 
         player.increment_stat(StatisticCategory::Used, i32::from(item.id), 1);
 
         if player.gamemode.load() != GameMode::Creative {
             let mut updated_stack = bucket_stack;
-            give_filled_bucket_stack(
+            create_filled_result(
                 &mut updated_stack,
                 player,
                 ItemStack::new(1, &Item::BUCKET),

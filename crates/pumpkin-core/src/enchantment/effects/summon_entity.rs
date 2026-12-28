@@ -7,6 +7,7 @@ use rand::seq::IndexedRandom;
 use uuid::Uuid;
 
 use crate::entity::lightning::LightningBoltEntity;
+use crate::entity::mob::spawn::{EntitySpawnReason, finalize_spawn};
 use crate::entity::player::Player;
 use crate::entity::{Entity, EntityBase};
 use crate::world::World;
@@ -39,10 +40,15 @@ impl SummonEntityEffect {
         world: &Arc<World>,
         position: Vector3<f64>,
         owner: Option<&Arc<Player>>,
-        _entity: Option<&Entity>,
+        entity: Option<&Entity>,
     ) -> Option<Arc<dyn EntityBase>> {
         let block_pos = BlockPos::floored_v(position);
-        if !world.is_in_build_limit(block_pos) {
+        // Vanilla `Level.isInSpawnableBounds`
+        let horizontal = -30_000_000..30_000_000;
+        if !(-20_000_000..20_000_000).contains(&block_pos.0.y)
+            || !horizontal.contains(&block_pos.0.x)
+            || !horizontal.contains(&block_pos.0.z)
+        {
             return None;
         }
 
@@ -56,6 +62,16 @@ impl SummonEntityEffect {
             bolt.set_cause(Some(player));
         }
 
+        let base = spawned.get_entity();
+        base.set_rotation(rand::random::<f32>() * 360.0 - 180.0, 0.0);
+        if self.join_team
+            && let Some(team) = entity
+                .and_then(|entity| world.get_entity_by_id(entity.entity_id))
+                .and_then(|entity| entity.get_team_name())
+        {
+            base.join_team(&team);
+        }
+        finalize_spawn(&spawned, world, EntitySpawnReason::Triggered, None);
         world.spawn_entity(spawned.clone());
         Some(spawned)
     }

@@ -257,7 +257,12 @@ impl ItemStack {
     pub fn has_foil(&self) -> bool {
         self.get_data_component::<EnchantmentGlintOverrideImpl>()
             .map_or_else(
-                || self.has_enchantments(),
+                || {
+                    // `Item.isFoil`, which `CompassItem` extends to lodestone compasses.
+                    self.has_enchantments()
+                        || (self.item == &Item::COMPASS
+                            && self.has_data_component(DataComponent::LodestoneTracker))
+                },
                 |override_glint| override_glint.glint,
             )
     }
@@ -457,6 +462,12 @@ impl ItemStack {
         self.has_data_component(DataComponent::MaxDamage)
             && !self.is_unbreakable()
             && self.has_data_component(DataComponent::Damage)
+    }
+
+    /// Vanilla `isDamaged`
+    #[must_use]
+    pub fn is_damaged(&self) -> bool {
+        self.is_damageable() && self.get_damage() > 0
     }
 
     /// Vanilla `Item.canFitInsideContainerItems`: shulker boxes do not go into containers

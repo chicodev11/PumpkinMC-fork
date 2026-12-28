@@ -20,7 +20,6 @@ use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::statistic::StatisticCategory;
 use pumpkin_data::tag::Taggable;
 use pumpkin_data::{Block, BlockDirection, tag};
-use pumpkin_util::GameMode;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 use pumpkin_world::world::BlockFlags;
@@ -95,24 +94,15 @@ fn try_convert_to_mud(
         SoundCategory::Blocks,
         &location.to_centered_f64(),
     );
-    world.emit_block_game_event(Some(player), GameEvent::FluidPlace, &location);
+    world.emit_block_game_event(None, GameEvent::FluidPlace, &location);
     world.set_block_state(
         &location,
         Block::MUD.default_state.id,
         BlockFlags::NOTIFY_ALL,
     );
 
-    let mut glass_bottle = ItemStack::new(1, &Item::GLASS_BOTTLE);
-    if item.item_count == 1 && player.gamemode.load() != GameMode::Creative {
-        *item = glass_bottle;
-    } else if player.gamemode.load() != GameMode::Creative {
-        item.decrement(1);
-        let was_added = player.inventory.insert_stack_anywhere(&mut glass_bottle);
-        if !was_added && !glass_bottle.is_empty() {
-            world.drop_stack(&player.position().to_block_pos(), glass_bottle);
-        }
-    }
-
+    // 26.4 `PotionItem.useOn` only consumes the potion; no bottle comes back.
+    item.decrement_unless_creative(player.gamemode.load(), 1);
     BlockActionResult::Success
 }
 

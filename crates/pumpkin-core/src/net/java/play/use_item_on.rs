@@ -12,7 +12,7 @@ fn places_without_block_item(stack: &ItemStack) -> bool {
     let id = stack.item.id;
     id == Item::FLINT_AND_STEEL.id
         || id == Item::FIRE_CHARGE.id
-        || FilledBucketItem::ids().contains(&id)
+        || (id != Item::POWDER_SNOW_BUCKET.id && FilledBucketItem::ids().contains(&id))
 }
 
 /// Vanilla `ServerPlayerGameMode.useItemOn`: a spectator who clicks a portal goes through it.
@@ -310,7 +310,12 @@ impl JavaClient {
         if should_try_block_placement(&item_result) {
             // Check if the item is a block, because not every item can be placed :D
             let item_id = item.item.id;
-            if let Some(block) = Block::from_item_id(item_id) {
+            let block = if item_id == Item::POWDER_SNOW_BUCKET.id {
+                Some(&Block::POWDER_SNOW)
+            } else {
+                Block::from_item_id(item_id)
+            };
+            if let Some(block) = block {
                 should_try_decrement =
                     Self::run_is_block_place(player, block, server, use_item_on, position, face)?;
             }
@@ -326,6 +331,10 @@ impl JavaClient {
             // Decrease block count
             if player.gamemode.load() != GameMode::Creative {
                 item.decrement(1);
+                // Vanilla `SolidBucketItem.useOn` leaves the empty bucket in the hand.
+                if before.item.id == Item::POWDER_SNOW_BUCKET.id {
+                    item = ItemStack::new(1, &Item::BUCKET);
+                }
             }
         }
 

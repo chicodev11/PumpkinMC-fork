@@ -8,7 +8,7 @@ use crate::entity::projectile::arrow::ArrowPickup;
 use crate::entity::projectile::trident::TridentEntity;
 use crate::entity::{Entity, EntityBase};
 use crate::item::{ItemBehaviour, ItemMetadata};
-use pumpkin_data::data_component_impl::{EnchantmentsImpl, EquipmentSlot};
+use pumpkin_data::data_component_impl::EquipmentSlot;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item::Item;
 use pumpkin_data::item_stack::{DamageResult, ItemStack};
@@ -33,25 +33,13 @@ impl TridentItem {
     const USE_DURATION: i32 = 72000;
     const SPIN_ATTACK_TICKS: i32 = 20;
 
-    /// Mirrors `EnchantmentHelper.pickHighestLevel(itemStack, EnchantmentEffectComponents.TRIDENT_SOUND)`.
+    /// `EnchantmentHelper.pickHighestLevel(itemStack, EnchantmentEffectComponents.TRIDENT_SOUND)`
     fn trident_sound(stack: &ItemStack) -> Sound {
-        let riptide_level = stack
-            .get_data_component::<EnchantmentsImpl>()
-            .and_then(|enchantments| {
-                enchantments
-                    .enchantment
-                    .iter()
-                    .filter(|(e, _)| **e == pumpkin_data::Enchantment::RIPTIDE)
-                    .map(|(_, level)| *level)
-                    .max()
-            })
-            .unwrap_or(0);
-        match riptide_level {
-            i32::MIN..=0 => Sound::ItemTridentThrow,
-            1 => Sound::ItemTridentRiptide1,
-            2 => Sound::ItemTridentRiptide2,
-            3..=i32::MAX => Sound::ItemTridentRiptide3,
-        }
+        EnchantmentHelper::pick_highest_level(stack, |enchantment| {
+            enchantment.effects.trident_sound
+        })
+        .and_then(|sound| super::crossbow::sound_by_name(sound))
+        .unwrap_or(Sound::ItemTridentThrow)
     }
 
     fn throw_trident(

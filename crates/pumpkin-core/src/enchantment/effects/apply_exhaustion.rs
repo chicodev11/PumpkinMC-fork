@@ -20,20 +20,10 @@ impl ApplyExhaustion {
         Self { amount }
     }
 
-    pub fn apply(
-        &self,
-        world: &Arc<World>,
-        enchantment_level: i32,
-        owner: Option<&Arc<Player>>,
-        entity: Option<&Entity>,
-    ) {
-        let player = owner
-            .cloned()
-            .or_else(|| entity.and_then(|e| world.get_player_by_id(e.entity_id)));
-
-        if let Some(player) = player {
-            let exhaustion = self.amount.calculate(enchantment_level);
-            player.add_exhaustion(exhaustion);
+    /// Vanilla `ApplyExhaustion.apply`: only the affected entity, and only if it is a player.
+    pub fn apply(&self, world: &Arc<World>, enchantment_level: i32, entity: Option<&Entity>) {
+        if let Some(player) = entity.and_then(|e| world.get_player_by_id(e.entity_id)) {
+            player.add_exhaustion(self.amount.calculate(enchantment_level));
         }
     }
 }
@@ -43,10 +33,10 @@ impl EnchantmentEntityEffectExt for ApplyExhaustion {
         &self,
         world: &Arc<World>,
         enchantment_level: i32,
-        owner: Option<&Arc<Player>>,
+        _owner: Option<&Arc<Player>>,
         entity: Option<&Entity>,
         _position: Vector3<f64>,
     ) {
-        self.apply(world, enchantment_level, owner, entity);
+        self.apply(world, enchantment_level, entity);
     }
 }

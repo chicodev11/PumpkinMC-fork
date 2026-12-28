@@ -165,7 +165,8 @@ impl TridentEntity {
 
     /// Applies projectile-spawned enchantment effects matching vanilla `Projectile::applyOnProjectileSpawned`.
     pub fn apply_on_projectile_spawned(&self, pickup_item_stack: &ItemStack) {
-        super::apply_on_projectile_spawned(self.get_entity(), pickup_item_stack, None, None);
+        let owner = self.owner.get_player(&self.entity.world.load());
+        super::apply_on_projectile_spawned(self, owner.as_ref(), pickup_item_stack, None, None);
     }
 
     /// Vanilla `Projectile.shootFromRotation`: aims along `(pitch, yaw)` and adds shooter movement.
@@ -352,13 +353,13 @@ impl TridentEntity {
         if !world_border {
             let weapon_stack = self.item();
             let owner_player = self.owner.get_player(&world);
-            EnchantmentHelper::on_trident_hit_block(
-                &world,
-                &self.entity,
-                owner_player.as_ref(),
-                pos,
-                hit_pos,
+            EnchantmentHelper::on_hit_block(
                 &weapon_stack,
+                self,
+                owner_player.as_ref(),
+                None,
+                EnchantmentHelper::clamp_location_within(pos, hit_pos),
+                world.get_block_state(pos),
             );
         }
         // Vanilla `AbstractArrow.onHitBlock` leaves it with the arrow's sound.

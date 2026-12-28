@@ -17,10 +17,10 @@ use serde_json::Value;
 use crate::attributes::Attributes;
 use crate::data_component_impl::Operation;
 use crate::enchantment::{
-    AttributeModifierSlot, ConditionalEffect, Cost, Enchantment, EnchantmentAttributeEffect,
-    EnchantmentEffects, EnchantmentEntityEffect, EnchantmentTarget, EnchantmentValueEffect,
-    LevelBasedValue, PositionSource, PositionSourceType, ReplaceDiskPredicate,
-    TargetedConditionalEffect, VelocitySource,
+    AttributeModifierSlot, ChargingSounds, ConditionalEffect, Cost, Enchantment,
+    EnchantmentAttributeEffect, EnchantmentEffects, EnchantmentEntityEffect, EnchantmentTarget,
+    EnchantmentValueEffect, LevelBasedValue, PositionSource, PositionSourceType,
+    ReplaceDiskPredicate, TargetedConditionalEffect, VelocitySource,
 };
 use crate::tag::{RegistryKey, Tag, get_tag};
 
@@ -327,6 +327,11 @@ fn level_based(value: &Value) -> LevelBasedValue {
             numerator: inner("numerator"),
             denominator: inner("denominator"),
         },
+        Some("constant") => LevelBasedValue::Constant(float("value")),
+        Some("exponent") => LevelBasedValue::Exponent {
+            base: inner("base"),
+            power: inner("power"),
+        },
         Some("levels_squared") => LevelBasedValue::LevelsSquared {
             added: float("added"),
         },
@@ -426,6 +431,19 @@ fn names(value: Option<&Value>) -> Vec<&str> {
     }
 }
 
+/// Like `names`, with a tag (`#name`) replaced by its entries.
+fn expand_tag(registry: RegistryKey, value: Option<&Value>) -> Result<Vec<&str>, String> {
+    match value
+        .and_then(Value::as_str)
+        .and_then(|s| s.strip_prefix('#'))
+    {
+        Some(tag) => get_tag(registry, &full_name(tag))
+            .map(|tag| tag.values().to_vec())
+            .ok_or_else(|| format!("unknown tag #{tag}")),
+        None => Ok(names(value)),
+    }
+}
+
 fn game_event(object: &Value) -> Result<Option<crate::game_event::GameEvent>, String> {
     object
         .get("trigger_game_event")
@@ -465,9 +483,18 @@ fn block_state(value: &Value) -> Result<&'static crate::block_state::BlockState,
         .or_else(|| state.get("Name"))
         .and_then(Value::as_str)
         .ok_or("block state without an id")?;
-    crate::Block::from_name(name)
-        .map(|block| block.default_state)
-        .ok_or_else(|| format!("unknown block {name}"))
+    let block = crate::Block::from_name(name).ok_or_else(|| format!("unknown block {name}"))?;
+    let properties: Vec<crate::Property> = state
+        .get("properties")
+        .or_else(|| state.get("Properties"))
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .filter_map(|(key, value)| block.parse_property(key, value.as_str()?).ok())
+        .collect();
+    Ok(crate::block_state::BlockState::from_id(
+        block.apply_properties(block.default_state.id, &properties),
+    ))
 }
 
 fn disk_predicate(value: &Value) -> Result<ReplaceDiskPredicate, String> {
@@ -593,6 +620,12 @@ fn entity_effect(value: &Value) -> Result<EnchantmentEntityEffect, String> {
         "replace_block" => {
             let (offset_x, offset_y, offset_z) = int_offset(value);
             EnchantmentEntityEffect::ReplaceBlock {
+                predicate: value.get("predicate").map(disk_predicate).transpose()?,
+                block_state: block_state(
+                    value
+                        .get("block_state")
+                        .ok_or("replace_block without a block_state")?,
+                )?,
                 offset_x,
                 offset_y,
                 offset_z,
@@ -641,7 +674,7 @@ fn entity_effect(value: &Value) -> Result<EnchantmentEntityEffect, String> {
         }
         "summon_entity" => EnchantmentEntityEffect::SummonEntity {
             entity_types: leak_slice(
-                names(value.get("entity"))
+                expand_tag(RegistryKey::EntityType, value.get("entity"))?
                     .into_iter()
                     .map(|name| {
                         crate::entity::EntityType::from_name(name)
@@ -753,7 +786,27 @@ fn value_effect(value: &Value) -> EnchantmentValueEffect {
         Some("remove_binomial") => {
             EnchantmentValueEffect::RemoveBinomial(level_based_at(value, "chance"))
         }
+        Some("exponential") => EnchantmentValueEffect::Exponential {
+            base: level_based_at(value, "base"),
+            exponent: level_based_at(value, "exponent"),
+        },
+        Some("all_of") => EnchantmentValueEffect::AllOf(leak_slice(
+            value
+                .get("effects")
+                .and_then(Value::as_array)
+                .map(|effects| effects.iter().map(value_effect).collect())
+                .unwrap_or_default(),
+        )),
         _ => EnchantmentValueEffect::Other,
+    }
+}
+
+fn charging_sounds(value: &Value) -> ChargingSounds {
+    let sound = |key: &str| value.get(key).and_then(Value::as_str).map(leak_str);
+    ChargingSounds {
+        start: sound("start"),
+        mid: sound("mid"),
+        end: sound("end"),
     }
 }
 
@@ -855,6 +908,22 @@ impl<P: Fn(&str) -> Option<Value>> Parser<'_, P> {
             trident_spin_attack_strength: single("trident_spin_attack_strength"),
             crossbow_charge_time: single("crossbow_charge_time"),
             location_changed: self.conditional(get("location_changed"), entity_effect)?,
+            tick: self.conditional(get("tick"), entity_effect)?,
+            damage_immunity: self.conditional(get("damage_immunity"), |_| Ok(()))?,
+            trident_sound: leak_slice(
+                names(get("trident_sound"))
+                    .into_iter()
+                    .map(leak_str)
+                    .collect(),
+            ),
+            crossbow_charging_sounds: leak_slice(
+                get("crossbow_charging_sounds")
+                    .and_then(Value::as_array)
+                    .into_iter()
+                    .flatten()
+                    .map(charging_sounds)
+                    .collect(),
+            ),
             prevent_armor_change: get("prevent_armor_change").is_some(),
             prevent_equipment_drop: get("prevent_equipment_drop").is_some(),
             attributes: leak_slice(

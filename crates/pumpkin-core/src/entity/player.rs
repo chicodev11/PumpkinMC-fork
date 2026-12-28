@@ -6792,6 +6792,13 @@ impl Player {
             return false;
         }
         if !self.get_entity().is_invulnerable_to(&damage_type, cause)
+            && !crate::enchantment::EnchantmentHelper::is_immune_to_damage(
+                self,
+                &self.living_entity,
+                damage_type,
+                source,
+                cause,
+            )
             && !self.living_entity.is_dead_or_dying()
         {
             self.release_shoulders();
@@ -8433,7 +8440,7 @@ impl Player {
         for (index, slot) in slots {
             let Some(index) = index else { continue };
             let stack = self.inventory.get_slot(index);
-            if stack.is_empty() || stack.get_damage() <= 0 {
+            if !stack.is_damaged() {
                 continue;
             }
             EnchantmentHelper::run_iteration_on_item(&stack, |enchantment, _| {

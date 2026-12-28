@@ -177,7 +177,8 @@ impl ArrowEntity {
     pub fn apply_on_projectile_spawned(&self, pickup_item_stack: &ItemStack) {
         let weapon = self.weapon.read().ok().and_then(|w| w.clone());
         super::apply_on_projectile_spawned(
-            self.get_entity(),
+            self,
+            self.owner.get_player(&self.entity.world.load()).as_ref(),
             pickup_item_stack,
             weapon.as_ref(),
             Some(self),
@@ -710,13 +711,13 @@ impl ArrowEntity {
     fn on_hit_block(&self, pos: &BlockPos, hit_pos: Vector3<f64>) {
         if let Some(weapon) = self.get_weapon_item() {
             let world = self.entity.world.load();
-            EnchantmentHelper::on_trident_hit_block(
-                &world,
-                &self.entity,
-                self.owner.get_player(&world).as_ref(),
-                pos,
-                hit_pos,
+            EnchantmentHelper::on_hit_block(
                 &weapon,
+                self,
+                self.owner.get_player(&world).as_ref(),
+                None,
+                EnchantmentHelper::clamp_location_within(pos, hit_pos),
+                world.get_block_state(pos),
             );
         }
         abstract_arrow::stick_in_block(self, self.hit_sound.load());

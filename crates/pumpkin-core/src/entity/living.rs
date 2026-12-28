@@ -4976,7 +4976,15 @@ impl LivingEntity {
         let mut amount = amount;
 
         // Check invulnerability before applying damage
-        if self.entity.is_invulnerable_to(&damage_type, cause) {
+        if self.entity.is_invulnerable_to(&damage_type, cause)
+            || crate::enchantment::EnchantmentHelper::is_immune_to_damage(
+                caller,
+                self,
+                damage_type,
+                source,
+                cause,
+            )
+        {
             return false;
         }
 
@@ -5767,6 +5775,7 @@ impl EntityBase for LivingEntity {
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
             .tick();
+        crate::enchantment::EnchantmentHelper::tick_effects(caller, self);
         self.entity.tick(caller, server);
         self.tick_last_hurt_by_mob();
         if let Some(mob) = caller.get_mob() {

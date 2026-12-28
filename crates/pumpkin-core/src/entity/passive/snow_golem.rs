@@ -134,7 +134,8 @@ impl SnowGolemEntity {
         let snowball = Arc::new(snowball);
         if world.spawn_entity(snowball.clone()) {
             crate::entity::projectile::apply_on_projectile_spawned(
-                snowball.get_entity(),
+                snowball.as_ref(),
+                None,
                 &ItemStack::new(1, &Item::SNOWBALL),
                 None,
                 None,

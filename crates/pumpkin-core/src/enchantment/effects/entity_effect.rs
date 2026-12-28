@@ -85,6 +85,8 @@ impl EnchantmentEntityEffectExt for EnchantmentEntityEffect {
                 );
             }
             Self::ReplaceBlock {
+                predicate,
+                block_state,
                 offset_x,
                 offset_y,
                 offset_z,
@@ -92,7 +94,12 @@ impl EnchantmentEntityEffectExt for EnchantmentEntityEffect {
             } => {
                 let offset = Vector3::new(*offset_x, *offset_y, *offset_z);
                 EnchantmentEntityEffectExt::apply(
-                    &ReplaceBlock::new(offset, *trigger_game_event),
+                    &ReplaceBlock {
+                        offset,
+                        predicate: predicate.clone(),
+                        block_state,
+                        trigger_game_event: *trigger_game_event,
+                    },
                     world,
                     enchantment_level,
                     owner,
@@ -108,12 +115,12 @@ impl EnchantmentEntityEffectExt for EnchantmentEntityEffect {
                 trigger_game_event,
             } => {
                 let offset = Vector3::new(*offset_x, *offset_y, *offset_z);
-                let props = properties
-                    .iter()
-                    .map(|(k, v)| ((*k).to_string(), (*v).to_string()))
-                    .collect();
                 EnchantmentEntityEffectExt::apply(
-                    &SetBlockProperties::new(props, offset, *trigger_game_event),
+                    &SetBlockProperties {
+                        properties,
+                        offset,
+                        trigger_game_event: *trigger_game_event,
+                    },
                     world,
                     enchantment_level,
                     owner,

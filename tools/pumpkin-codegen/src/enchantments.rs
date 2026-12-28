@@ -137,6 +137,13 @@ fn parse_level_based_value(val: &serde_json::Value) -> TokenStream {
                     LevelBasedValue::LevelsSquared { added: #added }
                 }
             }
+            "minecraft:exponent" => {
+                let base =
+                    parse_level_based_value(obj.get("base").unwrap_or(&serde_json::Value::Null));
+                let power =
+                    parse_level_based_value(obj.get("power").unwrap_or(&serde_json::Value::Null));
+                quote! { LevelBasedValue::Exponent { base: &#base, power: &#power } }
+            }
             "minecraft:lookup" => {
                 let values: Vec<f32> = obj
                     .get("values")
@@ -388,8 +395,14 @@ fn parse_entity_effect(val: &serde_json::Value) -> TokenStream {
                     }
                     None => quote! { None },
                 };
+                let block_state_token = parse_block_state(&obj["block_state"]);
+                let predicate_token = obj
+                    .get("predicate")
+                    .map_or_else(|| quote! { None }, parse_replace_disk_predicate);
                 quote! {
                     EnchantmentEntityEffect::ReplaceBlock {
+                        predicate: #predicate_token,
+                        block_state: #block_state_token,
                         offset_x: #offset_x,
                         offset_y: #offset_y,
                         offset_z: #offset_z,
@@ -764,11 +777,73 @@ fn parse_value_effect(val: &serde_json::Value) -> TokenStream {
                     parse_level_based_value(obj.get("chance").unwrap_or(&serde_json::Value::Null));
                 quote! { EnchantmentValueEffect::RemoveBinomial(#v) }
             }
+            "minecraft:exponential" => {
+                let base =
+                    parse_level_based_value(obj.get("base").unwrap_or(&serde_json::Value::Null));
+                let exponent = parse_level_based_value(
+                    obj.get("exponent").unwrap_or(&serde_json::Value::Null),
+                );
+                quote! { EnchantmentValueEffect::Exponential { base: #base, exponent: #exponent } }
+            }
+            "minecraft:all_of" => {
+                let inner: Vec<TokenStream> = obj
+                    .get("effects")
+                    .and_then(|arr| arr.as_array())
+                    .map(|arr| arr.iter().map(parse_value_effect).collect())
+                    .unwrap_or_default();
+                quote! { EnchantmentValueEffect::AllOf(&[#(#inner),*]) }
+            }
             _ => quote! { EnchantmentValueEffect::Other },
         }
     } else {
         quote! { EnchantmentValueEffect::Other }
     }
+}
+
+/// Vanilla `ConditionalEffect<DamageImmunity>`: only the requirements matter.
+fn parse_damage_immunity(
+    val: Option<&serde_json::Value>,
+    generator: &mut LootConditionGenerator,
+) -> TokenStream {
+    let effects: Vec<TokenStream> = val
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|item| {
+            let requirements = parse_requirements(item, generator);
+            quote! { ConditionalEffect { effect: (), requirements: #requirements } }
+        })
+        .collect();
+    quote! { &[#(#effects),*] }
+}
+
+/// One sound per enchantment level (`trident_sound`).
+fn parse_sound_list(val: Option<&serde_json::Value>) -> TokenStream {
+    let sounds = val
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(serde_json::Value::as_str);
+    quote! { &[#(#sounds),*] }
+}
+
+/// The sounds per enchantment level of `crossbow_charging_sounds`.
+fn parse_charging_sounds(val: Option<&serde_json::Value>) -> TokenStream {
+    let sounds = val
+        .and_then(serde_json::Value::as_array)
+        .into_iter()
+        .flatten()
+        .map(|sounds| {
+            let sound = |key: &str| {
+                sounds
+                    .get(key)
+                    .and_then(serde_json::Value::as_str)
+                    .map_or_else(|| quote! { None }, |sound| quote! { Some(#sound) })
+            };
+            let (start, mid, end) = (sound("start"), sound("mid"), sound("end"));
+            quote! { ChargingSounds { start: #start, mid: #mid, end: #end } }
+        });
+    quote! { &[#(#sounds),*] }
 }
 
 pub fn parse_conditional_entity_effects(
@@ -1272,6 +1347,17 @@ pub fn build() -> TokenStream {
             effects_map.get("minecraft:location_changed"),
             &mut requirements_generator,
         );
+        let tick = parse_conditional_entity_effects(
+            effects_map.get("minecraft:tick"),
+            &mut requirements_generator,
+        );
+        let damage_immunity = parse_damage_immunity(
+            effects_map.get("minecraft:damage_immunity"),
+            &mut requirements_generator,
+        );
+        let trident_sound = parse_sound_list(effects_map.get("minecraft:trident_sound"));
+        let crossbow_charging_sounds =
+            parse_charging_sounds(effects_map.get("minecraft:crossbow_charging_sounds"));
         let prevent_armor_change = effects_map.contains_key("minecraft:prevent_armor_change");
         let prevent_equipment_drop = effects_map.contains_key("minecraft:prevent_equipment_drop");
         let attributes = parse_attribute_effects(effects_map.get("minecraft:attributes"));
@@ -1302,6 +1388,10 @@ pub fn build() -> TokenStream {
                 trident_spin_attack_strength: #trident_spin_attack_strength,
                 crossbow_charge_time: #crossbow_charge_time,
                 location_changed: #location_changed,
+                tick: #tick,
+                damage_immunity: #damage_immunity,
+                trident_sound: #trident_sound,
+                crossbow_charging_sounds: #crossbow_charging_sounds,
                 prevent_armor_change: #prevent_armor_change,
                 prevent_equipment_drop: #prevent_equipment_drop,
                 attributes: #attributes,
@@ -1421,6 +1511,10 @@ pub fn build() -> TokenStream {
                 numerator: &'static Self,
                 denominator: &'static Self,
             },
+            Exponent {
+                base: &'static Self,
+                power: &'static Self,
+            },
             LevelsSquared {
                 added: f32,
             },
@@ -1438,7 +1532,7 @@ pub fn build() -> TokenStream {
                     Self::Linear {
                         base,
                         per_level_above_first,
-                    } => base + (level.max(1) - 1) as f32 * per_level_above_first,
+                    } => base + (level - 1) as f32 * per_level_above_first,
                     Self::Clamped { value, min, max } => value.calculate(level).clamp(*min, *max),
                     Self::Fraction {
                         numerator,
@@ -1451,6 +1545,9 @@ pub fn build() -> TokenStream {
                             numerator.calculate(level) / denom
                         }
                     }
+                    Self::Exponent { base, power } => f64::from(base.calculate(level))
+                        .powf(f64::from(power.calculate(level)))
+                        as f32,
                     Self::LevelsSquared { added } => ((level * level) as f32) + added,
                     Self::Lookup { values, fallback } => {
                         let idx = (level - 1) as usize;
@@ -1524,6 +1621,8 @@ pub fn build() -> TokenStream {
                 pitch: pumpkin_util::math::float_provider::FloatProvider,
             },
             ReplaceBlock {
+                predicate: Option<ReplaceDiskPredicate>,
+                block_state: &'static crate::block_state::BlockState,
                 offset_x: i32,
                 offset_y: i32,
                 offset_z: i32,
@@ -1724,6 +1823,12 @@ pub fn build() -> TokenStream {
             Multiply(LevelBasedValue),
             Set(LevelBasedValue),
             RemoveBinomial(LevelBasedValue),
+            /// Vanilla `ScaleExponentially`.
+            Exponential {
+                base: LevelBasedValue,
+                exponent: LevelBasedValue,
+            },
+            AllOf(&'static [EnchantmentValueEffect]),
             Other,
         }
 
@@ -1759,9 +1864,25 @@ pub fn build() -> TokenStream {
                         };
                         n - drop
                     }
+                    Self::Exponential { base, exponent } => {
+                        let factor = f64::from(base.calculate(level))
+                            .powf(f64::from(exponent.calculate(level)));
+                        (f64::from(current_value) * factor) as f32
+                    }
+                    Self::AllOf(effects) => effects
+                        .iter()
+                        .fold(current_value, |value, effect| effect.process(level, value)),
                     Self::Other => current_value,
                 }
             }
+        }
+
+        /// Vanilla `CrossbowItem.ChargingSounds`.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+        pub struct ChargingSounds {
+            pub start: Option<&'static str>,
+            pub mid: Option<&'static str>,
+            pub end: Option<&'static str>,
         }
 
         #[derive(Clone, Debug)]
@@ -1792,6 +1913,15 @@ pub fn build() -> TokenStream {
             pub trident_spin_attack_strength: Option<EnchantmentValueEffect>,
             pub crossbow_charge_time: Option<EnchantmentValueEffect>,
             pub location_changed: &'static [ConditionalEffect<EnchantmentEntityEffect>],
+            /// Vanilla `minecraft:tick` (Soul Speed's particles and sound): every tick of the wearer.
+            pub tick: &'static [ConditionalEffect<EnchantmentEntityEffect>],
+            /// Vanilla `minecraft:damage_immunity` (Frost Walker): damage that meets the
+            /// requirements does nothing.
+            pub damage_immunity: &'static [ConditionalEffect<()>],
+            /// Vanilla `minecraft:trident_sound`: the throw sound by level.
+            pub trident_sound: &'static [&'static str],
+            /// Vanilla `minecraft:crossbow_charging_sounds` by level.
+            pub crossbow_charging_sounds: &'static [ChargingSounds],
             pub prevent_armor_change: bool,
             pub prevent_equipment_drop: bool,
             /// Vanilla `minecraft:attributes`: modifiers on the wearer while the item sits in one

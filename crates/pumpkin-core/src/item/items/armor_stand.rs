@@ -42,11 +42,13 @@ impl ItemBehaviour for ArmorStandItem {
         }
 
         let world = player.world();
-        let target_pos = if world.get_block_state(&location).replaceable() {
-            location
-        } else {
-            location.offset(face.to_offset())
-        };
+        let (clicked_block, clicked_state) = world.get_block_and_state(&location);
+        let target_pos =
+            if crate::block::registry::can_replace_with_other_block(clicked_block, clicked_state) {
+                location
+            } else {
+                location.offset(face.to_offset())
+            };
         let bottom_center = Vector3::new(
             f64::from(target_pos.0.x) + 0.5,
             f64::from(target_pos.0.y),

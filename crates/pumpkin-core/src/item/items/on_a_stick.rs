@@ -5,7 +5,7 @@ use crate::entity::player::Player;
 use crate::item::{ItemBehaviour, ItemMetadata};
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item::Item;
-use pumpkin_data::item_stack::{DamageResult, ItemStack};
+use pumpkin_data::item_stack::DamageResult;
 use pumpkin_data::statistic::StatisticCategory;
 
 pub struct CarrotOnAStickItem;
@@ -34,8 +34,13 @@ fn boost_vehicle(
     {
         let mut stack = player.inventory.get_stack_in_hand(hand);
         if !stack.is_empty() {
+            // Vanilla `hurtAndConvertOnBreak`: the rod keeps the components, undamaged.
+            let before = stack.clone();
             if player.damage_held_stack(&mut stack, damage, hand) == DamageResult::Broken {
-                stack = ItemStack::new(1, &Item::FISHING_ROD);
+                stack = before.transmute_copy(&Item::FISHING_ROD, 1);
+                if stack.is_damageable() {
+                    stack.set_damage(0);
+                }
             }
             player.inventory.set_stack_in_hand(hand, stack);
         }

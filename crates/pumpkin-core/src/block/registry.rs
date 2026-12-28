@@ -581,6 +581,75 @@ fn can_be_replaced_by_item(
         .unwrap_or_else(|| can_replace_with_other_block(block, state))
 }
 
+/// Vanilla `ScaffoldingBlockItem.updatePlacementContext`: used on scaffolding, the next one goes
+/// to the end of the row (or column) in the direction of the click.
+fn scaffolding_target(
+    world: &World,
+    player: &Player,
+    use_item_on: &SUseItemOn,
+    clicked: BlockPos,
+    face: BlockDirection,
+) -> Option<(BlockPos, BlockDirection, BlockIsReplacing)> {
+    // Where scaffolding could go: whether scaffolding is there already, and what it replaces.
+    let target_at = |pos: &BlockPos| {
+        let (block, state) = world.get_block_and_state(pos);
+        let is_scaffolding = block == &Block::SCAFFOLDING;
+        (is_scaffolding || can_be_replaced_by_item(world, block, state, pos, player, use_item_on))
+            .then(|| {
+                (
+                    is_scaffolding,
+                    replaced_water(block, state).unwrap_or(BlockIsReplacing::Other),
+                )
+            })
+    };
+    let (start, (is_scaffolding, replacing)) = if let Some(target) = target_at(&clicked) {
+        (clicked, target)
+    } else {
+        let next = clicked.offset(face.to_offset());
+        (next, target_at(&next)?)
+    };
+    if !is_scaffolding {
+        return (ScaffoldingBlock::get_distance(world, &start) != 7).then_some((
+            start,
+            face.opposite(),
+            replacing,
+        ));
+    }
+
+    let direction = if player.get_entity().is_sneaking() {
+        if use_item_on.inside_block {
+            face.opposite()
+        } else {
+            face
+        }
+    } else if face == BlockDirection::Up {
+        pumpkin_data::HorizontalFacingExt::to_block_direction(
+            &player.get_entity().get_horizontal_facing(),
+        )
+    } else {
+        BlockDirection::Up
+    };
+    let mut horizontal_distance = 0;
+    let mut pos = start.offset(direction.to_offset());
+    while horizontal_distance < 7 {
+        if !world.is_in_build_limit(pos) {
+            if pos.0.y > world.get_top_y() {
+                player.send_build_limit_message(true, world.get_top_y());
+            }
+            return None;
+        }
+        let (is_scaffolding, replacing) = target_at(&pos)?;
+        if !is_scaffolding {
+            return Some((pos, direction.opposite(), replacing));
+        }
+        pos = pos.offset(direction.to_offset());
+        if direction != BlockDirection::Up && direction != BlockDirection::Down {
+            horizontal_distance += 1;
+        }
+    }
+    None
+}
+
 pub(crate) fn can_replace_with_other_block(block: &Block, state: &BlockState) -> bool {
     // Vanilla SnowLayerBlock.canBeReplaced: only a single layer gives way to another item.
     if block == &Block::SNOW {
@@ -687,6 +756,9 @@ impl BlockRegistry {
         location: BlockPos,
         face: BlockDirection,
     ) -> Option<(BlockPos, BlockDirection, BlockIsReplacing)> {
+        if placed_block == &Block::SCAFFOLDING {
+            return scaffolding_target(world, player, use_item_on, location, face);
+        }
         let clicked_block_pos = BlockPos(location.0);
         let (clicked_block, clicked_block_state) = world.get_block_and_state(&clicked_block_pos);
 
@@ -872,17 +944,20 @@ impl BlockRegistry {
             with_fallback_state(placed_block, state, fallback_state)
         });
 
-        if !self.can_place_at(
-            Some(server),
-            Some(&*world),
-            &*world,
-            Some(player),
-            placed_block,
-            custom_state.map_or(placed_block.default_state, BlockStateId::to_state),
-            &final_block_pos,
-            Some(final_face),
-            Some(use_item_on),
-        ) {
+        // Vanilla `ScaffoldingBlockItem.mustSurvive` is false: the end of a long row falls.
+        if placed_block != &Block::SCAFFOLDING
+            && !self.can_place_at(
+                Some(server),
+                Some(&*world),
+                &*world,
+                Some(player),
+                placed_block,
+                custom_state.map_or(placed_block.default_state, BlockStateId::to_state),
+                &final_block_pos,
+                Some(final_face),
+                Some(use_item_on),
+            )
+        {
             return Ok(None);
         }
 
@@ -933,6 +1008,10 @@ impl BlockRegistry {
         let state = BlockState::from_id(new_state);
         let mut buildable = true;
         for shape in state.get_block_collision_shapes_at(&final_block_pos) {
+            // Scaffolding has no collision for a placement (`context.isPlacement()`).
+            if placed_block == &Block::SCAFFOLDING {
+                break;
+            }
             let placed_box = shape.at_pos(final_block_pos);
 
             if Self::has_blocking_entity_in_box(world.as_ref(), &placed_box) {
@@ -1023,7 +1102,13 @@ impl BlockRegistry {
             crate::block::custom::SoundKind::Place,
         ) {
             let sound_type = BlockState::from_id(new_state).get_sound_type();
-            if let Some(place_sound) = sound_type.place_sound {
+            // `SolidBucketItem.getPlaceSound`
+            let place_sound = if placed_block == &Block::POWDER_SNOW {
+                Some(pumpkin_data::sound::Sound::ItemBucketEmptyPowderSnow)
+            } else {
+                sound_type.place_sound
+            };
+            if let Some(place_sound) = place_sound {
                 world.play_sound_raw_expect(
                     player,
                     place_sound as u16,

@@ -2,7 +2,6 @@ use std::sync::Arc;
 
 use crate::block::registry::BlockActionResult;
 use crate::entity::Entity;
-use crate::entity::EntityBase;
 use crate::entity::player::Player;
 use crate::entity::vehicle::minecart::MinecartEntity;
 use crate::item::{ItemBehaviour, ItemMetadata};
@@ -98,11 +97,7 @@ impl ItemBehaviour for MinecartItem {
             return BlockActionResult::Fail;
         }
         world.spawn_entity(minecart_entity);
-        world.emit_game_event_by(
-            Some(player as &dyn EntityBase),
-            GameEvent::EntityPlace.name(),
-            pos,
-        );
+        world.emit_block_game_event(Some(player), GameEvent::EntityPlace, &location);
         item.decrement_unless_creative(player.gamemode.load(), 1);
         BlockActionResult::Success
     }

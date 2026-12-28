@@ -15,7 +15,6 @@ use pumpkin_data::enchantment::{Enchantment, EnchantmentEntityEffect, Enchantmen
 use pumpkin_data::enchantment_loader::EnchantmentCondition;
 use pumpkin_data::entity::EntityType;
 use pumpkin_data::item_stack::ItemStack;
-use pumpkin_data::tag::{self, Taggable};
 use pumpkin_inventory::Inventory;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
@@ -87,23 +86,25 @@ impl EnchantmentHelper {
         }
     }
 
-    /// Applies projectile-spawned enchantment effects (e.g. Flame ignites the projectile for 100s).
+    /// Vanilla `Enchantment.onProjectileSpawned` for every enchantment on `weapon`.
     pub fn on_projectile_spawned(
         weapon: &ItemStack,
-        projectile_entity: &Entity,
+        projectile: &dyn EntityBase,
+        owner: Option<&Arc<Player>>,
         arrow: Option<&ArrowEntity>,
     ) {
-        let world = projectile_entity.world.load_full();
+        let entity = projectile.get_entity();
+        let world = entity.world.load_full();
         Self::run_iteration_on_item(weapon, |enchantment, level| {
-            for conditional_effect in enchantment.effects.projectile_spawned {
-                conditional_effect.effect.apply(
-                    &world,
-                    level,
-                    None,
-                    Some(projectile_entity),
-                    projectile_entity.pos.load(),
-                );
-                if let EnchantmentEntityEffect::Ignite { .. } = &conditional_effect.effect
+            for conditional in enchantment.effects.projectile_spawned {
+                let params = Self::entity_context(&world, projectile);
+                if !Self::requirements_match(conditional.requirements, &params, level) {
+                    continue;
+                }
+                conditional
+                    .effect
+                    .apply(&world, level, owner, Some(entity), entity.pos.load());
+                if let EnchantmentEntityEffect::Ignite { .. } = &conditional.effect
                     && let Some(arrow) = arrow
                 {
                     arrow.set_flame(true);
@@ -688,60 +689,19 @@ impl EnchantmentHelper {
         );
     }
 
-    /// Applies `hit_block` enchantment effects for a thrown trident hitting `block_pos`.
-    pub fn on_trident_hit_block(
-        world: &Arc<World>,
-        trident: &Entity,
-        owner: Option<&Arc<Player>>,
-        block_pos: &BlockPos,
-        hit_pos: Vector3<f64>,
-        weapon: &ItemStack,
-    ) {
-        const CLAMP_EPSILON: f64 = 1.0e-5f32 as f64;
-        let bx = f64::from(block_pos.0.x);
-        let by = f64::from(block_pos.0.y);
-        let bz = f64::from(block_pos.0.z);
-        let compensated_pos = Vector3::new(
-            hit_pos
-                .x
-                .clamp(bx + CLAMP_EPSILON, bx + 1.0 - CLAMP_EPSILON),
-            hit_pos
-                .y
-                .clamp(by + CLAMP_EPSILON, by + 1.0 - CLAMP_EPSILON),
-            hit_pos
-                .z
-                .clamp(bz + CLAMP_EPSILON, bz + 1.0 - CLAMP_EPSILON),
-        );
-        let clamped_block_pos = BlockPos::floored_v(compensated_pos);
-
-        Self::run_iteration_on_item(weapon, |enchantment, level| {
-            for conditional_effect in enchantment.effects.hit_block {
-                if *enchantment == Enchantment::CHANNELING {
-                    if world.is_thunderstorm()
-                        && world
-                            .get_block(&clamped_block_pos)
-                            .has_tag(&tag::Block::MINECRAFT_LIGHTNING_RODS)
-                        && world.can_see_sky(&clamped_block_pos)
-                    {
-                        conditional_effect.effect.apply(
-                            world,
-                            level,
-                            owner,
-                            Some(trident),
-                            compensated_pos,
-                        );
-                    }
-                } else {
-                    conditional_effect.effect.apply(
-                        world,
-                        level,
-                        owner,
-                        Some(trident),
-                        compensated_pos,
-                    );
-                }
-            }
-        });
+    /// Vanilla `BlockPos.clampLocationWithin`: `location` moved just inside the block.
+    #[must_use]
+    pub fn clamp_location_within(pos: &BlockPos, location: Vector3<f64>) -> Vector3<f64> {
+        const EPSILON: f64 = 1.0e-5f32 as f64;
+        let clamp = |value: f64, block: i32| {
+            let min = f64::from(block);
+            value.clamp(min + EPSILON, min + 1.0 - EPSILON)
+        };
+        Vector3::new(
+            clamp(location.x, pos.0.x),
+            clamp(location.y, pos.0.y),
+            clamp(location.z, pos.0.z),
+        )
     }
 
     /// Vanilla `EnchantmentHelper.modifyFallBasedDamage` (Density), in the damage context.
@@ -797,18 +757,15 @@ impl EnchantmentHelper {
         })
     }
 
-    /// Vanilla `EnchantmentHelper.modifyCrossbowChargingTime` (Quick Charge; no requirements).
+    /// Vanilla `CrossbowItem.getChargeDuration`: 1.25 seconds, changed by the enchantments, in
+    /// whole ticks.
     #[must_use]
-    pub fn modify_crossbow_charge_time(weapon: &ItemStack, base_ticks: i32) -> i32 {
-        let mut charge_time = base_ticks as f32;
-        if let Some(enchantments) = weapon.get_data_component::<EnchantmentsImpl>() {
-            for (enchantment, level) in enchantments.enchantment.iter() {
-                let mut change_sec = 0.0f32;
-                enchantment.modify_crossbow_charge_time(*level, &mut change_sec);
-                charge_time += change_sec * 20.0;
-            }
-        }
-        (charge_time as i32).max(0)
+    pub fn crossbow_charge_duration(crossbow: &ItemStack) -> i32 {
+        let mut seconds = 1.25f32;
+        Self::run_iteration_on_item(crossbow, |enchantment, level| {
+            enchantment.modify_crossbow_charge_time(level, &mut seconds);
+        });
+        (seconds.max(0.0) * 20.0).floor() as i32
     }
 
     /// Vanilla `EnchantmentHelper.processBlockExperience` (Silk Touch sets it to 0).
@@ -1228,23 +1185,160 @@ impl EnchantmentHelper {
         }
     }
 
-    /// Applies hit-block enchantment effects.
+    /// Vanilla `EnchantmentHelper.onHitBlock`: `entity` (a projectile or the attacking player)
+    /// hits a block with `weapon` at `position`. `holder` has the weapon in a slot, when it is
+    /// held.
     pub fn on_hit_block(
         weapon: &ItemStack,
-        projectile_entity: &Entity,
-        position: pumpkin_util::math::vector3::Vector3<f64>,
+        entity: &dyn EntityBase,
+        owner: Option<&Arc<Player>>,
+        holder: Option<(&LivingEntity, &EquipmentSlot)>,
+        position: Vector3<f64>,
+        block_state: &'static pumpkin_data::BlockState,
     ) {
-        let world = projectile_entity.world.load_full();
+        let base = entity.get_entity();
+        let world = base.world.load_full();
         Self::run_iteration_on_item(weapon, |enchantment, level| {
-            for conditional_effect in enchantment.effects.hit_block {
-                conditional_effect.effect.apply(
-                    &world,
-                    level,
-                    None,
-                    Some(projectile_entity),
-                    position,
-                );
+            for conditional in enchantment.effects.hit_block {
+                // `Enchantment.blockHitContext`
+                let params = LootContextParameters {
+                    position: Some(position),
+                    block_state: Some(block_state),
+                    ..Self::entity_context(&world, entity)
+                };
+                if !Self::requirements_match(conditional.requirements, &params, level) {
+                    continue;
+                }
+                if let Some((living, slot)) = holder {
+                    Self::apply_item_in_use_effect(
+                        &world,
+                        level,
+                        &conditional.effect,
+                        owner,
+                        base,
+                        living,
+                        slot,
+                        position,
+                    );
+                } else {
+                    conditional
+                        .effect
+                        .apply(&world, level, owner, Some(base), position);
+                }
             }
         });
+    }
+
+    /// The enchantments `wanted` picks on the equipment of `living`, in slots they work in
+    /// (vanilla `runIterationOnEquipment`).
+    fn equipped_enchantments(
+        living: &LivingEntity,
+        player: Option<&Player>,
+        wanted: fn(&Enchantment) -> bool,
+    ) -> Vec<(EquipmentSlot, &'static Enchantment, i32)> {
+        let mut found = Vec::new();
+        let mut collect = |slot: &EquipmentSlot, stack: &ItemStack| {
+            Self::run_iteration_on_item(stack, |enchantment, level| {
+                if wanted(enchantment)
+                    && enchantment
+                        .slots
+                        .iter()
+                        .any(|group| attribute_modifier_slot_matches(group, slot))
+                {
+                    found.push((slot.clone(), enchantment, level));
+                }
+            });
+        };
+        if let Some(player) = player {
+            collect(&EquipmentSlot::MAIN_HAND, &player.inventory.held_item());
+            for (index, slot) in player.inventory.equipment_slots.iter() {
+                collect(slot, &player.inventory.get_stack(*index));
+            }
+        } else {
+            let equipment = living
+                .entity_equipment
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            for (slot, stack) in &equipment.equipment {
+                collect(slot, stack);
+            }
+        }
+        found
+    }
+
+    /// Vanilla `EnchantmentHelper.tickEffects`: Soul Speed's particles and sound.
+    pub fn tick_effects(caller: &dyn EntityBase, living: &LivingEntity) {
+        let enchantments =
+            Self::equipped_enchantments(living, caller.get_player(), |enchantment| {
+                !enchantment.effects.tick.is_empty()
+            });
+        if enchantments.is_empty() {
+            return;
+        }
+        let entity = &living.entity;
+        let world = entity.world.load_full();
+        let owner = world.get_player_by_id(entity.entity_id);
+        for (slot, enchantment, level) in enchantments {
+            for conditional in enchantment.effects.tick {
+                let params = Self::entity_context(&world, caller);
+                if Self::requirements_match(conditional.requirements, &params, level) {
+                    Self::apply_item_in_use_effect(
+                        &world,
+                        level,
+                        &conditional.effect,
+                        owner.as_ref(),
+                        entity,
+                        living,
+                        &slot,
+                        entity.pos.load(),
+                    );
+                }
+            }
+        }
+    }
+
+    /// Vanilla `EnchantmentHelper.isImmuneToDamage`: Frost Walker against magma and campfires.
+    #[must_use]
+    pub fn is_immune_to_damage(
+        victim: &dyn EntityBase,
+        living: &LivingEntity,
+        damage_type: DamageType,
+        source: Option<&dyn EntityBase>,
+        cause: Option<&dyn EntityBase>,
+    ) -> bool {
+        let enchantments =
+            Self::equipped_enchantments(living, victim.get_player(), |enchantment| {
+                !enchantment.effects.damage_immunity.is_empty()
+            });
+        if enchantments.is_empty() {
+            return false;
+        }
+        let world = living.entity.world.load_full();
+        let params = Self::damage_context(&world, victim, damage_type, source, cause);
+        enchantments.into_iter().any(|(_, enchantment, level)| {
+            enchantment
+                .effects
+                .damage_immunity
+                .iter()
+                .any(|immunity| Self::requirements_match(immunity.requirements, &params, level))
+        })
+    }
+
+    /// Vanilla `EnchantmentHelper.pickHighestLevel`: the entry of `list` for the highest level of
+    /// an enchantment that has one.
+    #[must_use]
+    pub fn pick_highest_level<T: 'static>(
+        stack: &ItemStack,
+        list: fn(&Enchantment) -> &'static [T],
+    ) -> Option<&'static T> {
+        let mut best: Option<(&'static [T], i32)> = None;
+        Self::run_iteration_on_item(stack, |enchantment, level| {
+            let list = list(enchantment);
+            if !list.is_empty() && best.is_none_or(|(_, highest)| level > highest) {
+                best = Some((list, level));
+            }
+        });
+        let (list, level) = best?;
+        list.get(usize::try_from(level.max(1)).ok()?.min(list.len()) - 1)
     }
 }

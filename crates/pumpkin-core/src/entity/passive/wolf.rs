@@ -676,7 +676,7 @@ impl Mob for WolfEntity {
 
             if self.is_in_sitting_pose() && self.is_wearing_body_armor() && owned {
                 let mut armor = self.body_armor_item();
-                if armor.get_damage() > 0 && armor.is_valid_repair_item(item_stack) {
+                if armor.is_damaged() && armor.is_valid_repair_item(item_stack) {
                     // `shrink`, so creative players use up the item too.
                     let _ = item_stack.split(1);
                     self.play_wolf_sound(Sound::ItemWolfArmorRepair);

@@ -1,5 +1,6 @@
 use super::{Entity, EntityBase, living::LivingEntity};
 use crate::block::blocks::bubble_column;
+use crate::entity::player::Player;
 use crate::entity::projectile_deflection::{ProjectileDeflection, deflect};
 use crate::server::Server;
 use crate::world::World;
@@ -43,14 +44,16 @@ use pumpkin_data::item_stack::ItemStack;
 
 /// Helper to apply projectile spawned enchantment effects matching vanilla `Projectile::applyOnProjectileSpawned`.
 pub fn apply_on_projectile_spawned(
-    projectile_entity: &Entity,
+    projectile: &dyn EntityBase,
+    owner: Option<&Arc<Player>>,
     pickup_item_stack: &ItemStack,
     weapon: Option<&ItemStack>,
     arrow: Option<&arrow::ArrowEntity>,
 ) {
     crate::enchantment::EnchantmentHelper::on_projectile_spawned(
         pickup_item_stack,
-        projectile_entity,
+        projectile,
+        owner,
         arrow,
     );
     if let Some(weapon) = weapon
@@ -58,9 +61,7 @@ pub fn apply_on_projectile_spawned(
         && weapon.item.id != pickup_item_stack.item.id
     {
         crate::enchantment::EnchantmentHelper::on_projectile_spawned(
-            weapon,
-            projectile_entity,
-            arrow,
+            weapon, projectile, owner, arrow,
         );
     }
 }

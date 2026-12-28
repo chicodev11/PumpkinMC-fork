@@ -1,49 +1,26 @@
 use std::sync::Arc;
 
+use pumpkin_data::Block;
 use pumpkin_data::game_event::GameEvent;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector3::Vector3;
 
 use super::EnchantmentEntityEffectExt;
+use super::replace_block::set_block_and_emit;
 use crate::entity::Entity;
 use crate::entity::player::Player;
 use crate::world::World;
 
-/// Enchantment entity effect that sets block properties at an offset position.
-#[derive(Clone, Debug, PartialEq, Eq)]
+/// Vanilla `SetBlockProperties`: sets the properties the block at an offset position has.
+#[derive(Clone, Debug)]
 pub struct SetBlockProperties {
-    pub properties: Vec<(String, String)>,
+    pub properties: &'static [(&'static str, &'static str)],
     pub offset: Vector3<i32>,
     pub trigger_game_event: Option<GameEvent>,
 }
 
-impl SetBlockProperties {
-    #[must_use]
-    pub const fn new(
-        properties: Vec<(String, String)>,
-        offset: Vector3<i32>,
-        trigger_game_event: Option<GameEvent>,
-    ) -> Self {
-        Self {
-            properties,
-            offset,
-            trigger_game_event,
-        }
-    }
-
-    #[must_use]
-    pub const fn target_position(&self, origin: Vector3<f64>) -> BlockPos {
-        let base_x = origin.x.floor() as i32;
-        let base_y = origin.y.floor() as i32;
-        let base_z = origin.z.floor() as i32;
-        BlockPos::new(
-            base_x + self.offset.x,
-            base_y + self.offset.y,
-            base_z + self.offset.z,
-        )
-    }
-
-    pub fn apply(
+impl EnchantmentEntityEffectExt for SetBlockProperties {
+    fn apply(
         &self,
         world: &Arc<World>,
         _enchantment_level: i32,
@@ -51,23 +28,17 @@ impl SetBlockProperties {
         entity: Option<&Entity>,
         position: Vector3<f64>,
     ) {
-        let target = self.target_position(position);
-        if let Some(event) = self.trigger_game_event {
-            let source = entity.and_then(|entity| world.get_entity_by_id(entity.entity_id));
-            world.emit_game_event_by(source.as_deref(), event.name(), target.to_centered_f64());
+        let target = BlockPos::containing_vec(position).offset(self.offset);
+        let state = world.get_block_state_id(&target);
+        let block = Block::from_state_id(state);
+        let properties: Vec<_> = self
+            .properties
+            .iter()
+            .filter_map(|(key, value)| block.parse_property(key, value).ok())
+            .collect();
+        let modified = block.apply_properties(state, &properties);
+        if modified != state {
+            set_block_and_emit(world, &target, modified, entity, self.trigger_game_event);
         }
-    }
-}
-
-impl EnchantmentEntityEffectExt for SetBlockProperties {
-    fn apply(
-        &self,
-        world: &Arc<World>,
-        enchantment_level: i32,
-        owner: Option<&Arc<Player>>,
-        entity: Option<&Entity>,
-        position: Vector3<f64>,
-    ) {
-        self.apply(world, enchantment_level, owner, entity, position);
     }
 }
