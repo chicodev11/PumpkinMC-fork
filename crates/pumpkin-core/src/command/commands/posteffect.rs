@@ -1,9 +1,11 @@
 use pumpkin_data::translation;
+use pumpkin_protocol::java::client::play::SuggestionProviders;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
 
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
+use crate::command::argument_types::client_parsed::ClientSuggestedId;
 use crate::command::argument_types::entity::EntityArgumentType;
 use crate::command::argument_types::identifier::IdentifierArgumentType;
 use crate::command::context::command_context::CommandContext;
@@ -217,7 +219,11 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
             .then(
                 literal("add").then(
                     argument(ARG_PLAYER, EntityArgumentType::Players).then(
-                        argument(ARG_POSTEFFECT, IdentifierArgumentType).executes(AddExecutor),
+                        argument(
+                            ARG_POSTEFFECT,
+                            ClientSuggestedId(SuggestionProviders::PostEffects),
+                        )
+                        .executes(AddExecutor),
                     ),
                 ),
             )
@@ -230,11 +236,17 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                 literal("list")
                     .then(argument(ARG_TARGET, EntityArgumentType::Player).executes(ListExecutor)),
             )
-            .then(literal("remove").then(
-                argument(ARG_PLAYER, EntityArgumentType::Players).then(
-                    argument(ARG_POSTEFFECT, IdentifierArgumentType).executes(RemoveExecutor),
+            .then(
+                literal("remove").then(
+                    argument(ARG_PLAYER, EntityArgumentType::Players).then(
+                        argument(
+                            ARG_POSTEFFECT,
+                            ClientSuggestedId(SuggestionProviders::PostEffects),
+                        )
+                        .executes(RemoveExecutor),
+                    ),
                 ),
-            )),
+            ),
     );
 }
 

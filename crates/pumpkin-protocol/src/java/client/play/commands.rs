@@ -702,6 +702,8 @@ pub enum SuggestionProviders {
     AllRecipes,
     AvailableSounds,
     SummonableEntities,
+    /// Since 26.4; older clients ask the server.
+    PostEffects,
 }
 
 impl SuggestionProviders {
@@ -712,12 +714,13 @@ impl SuggestionProviders {
             Self::AskServer | Self::AllRecipes => 0,
             Self::AvailableSounds => 1,
             Self::SummonableEntities => 2,
+            Self::PostEffects => 3,
         }
     }
 
     const fn resource_location(self) -> &'static str {
         match self {
-            Self::AskServer => "minecraft:ask_server",
+            Self::AskServer | Self::PostEffects => "minecraft:ask_server",
             Self::AllRecipes => "minecraft:all_recipes",
             Self::AvailableSounds => "minecraft:available_sounds",
             Self::SummonableEntities => "minecraft:summonable_entities",

@@ -22,6 +22,8 @@ use pumpkin_nbt::serializer::{NbtWriteHelper, NbtWriteHelperJava};
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_protocol::IdOr;
 use pumpkin_protocol::java::client::dialog::DialogNBT;
+use pumpkin_protocol::java::client::dialog_codec::validate_dialog;
+use pumpkin_util::identifier::Identifier;
 use pumpkin_util::math::position::BlockPos;
 use pumpkin_util::math::vector2::Vector2;
 use pumpkin_util::math::vector3::Vector3;
@@ -605,18 +607,31 @@ fn click_payload_bytes(payload: &ClickPayload) -> Bytes {
     bytes.into()
 }
 
-/// Shows an inline dialog from a `show_dialog` click event to a Java client.
-fn show_inline_dialog(player: &Arc<Player>, dialog: &ClickPayload) {
-    let NbtTag::Compound(compound) = dialog.to_nbt() else {
-        debug!("Skipping sign show_dialog with a non-inline dialog");
-        return;
-    };
-    if compound.is_empty() {
-        debug!("Skipping sign show_dialog with an empty dialog");
-        return;
+/// Shows the dialog of a `show_dialog` click event, written inline or as a registry id, to a
+/// Java client.
+fn show_dialog(server: &crate::server::Server, player: &Arc<Player>, dialog: &ClickPayload) {
+    match dialog.to_nbt() {
+        NbtTag::Compound(compound) => match validate_dialog(&compound) {
+            Ok(()) => player.try_send_client_packet(&CPlayShowDialog::new(IdOr::Value(
+                DialogNBT::from_nbt(&compound),
+            ))),
+            Err(error) => debug!("Skipping sign show_dialog: {error}"),
+        },
+        NbtTag::String(id) => {
+            let raw_id = Identifier::parse(&id).ok().and_then(|id| {
+                server
+                    .datapack_manager
+                    .get_dynamic_registry_raw_id("minecraft:dialog", &id.to_string())
+            });
+            match raw_id.and_then(|raw_id| u16::try_from(raw_id).ok()) {
+                Some(raw_id) => {
+                    player.try_send_client_packet(&CPlayShowDialog::new(IdOr::Id(raw_id)));
+                }
+                None => debug!("Skipping sign show_dialog with the unknown dialog {id}"),
+            }
+        }
+        _ => debug!("Skipping sign show_dialog without a dialog"),
     }
-    let packet = CPlayShowDialog::new(IdOr::Value(DialogNBT::from_nbt(&compound)));
-    player.try_send_client_packet(&packet);
 }
 
 /// Runs a custom click action through the same plugin event used by the client packet.
@@ -706,7 +721,7 @@ fn execute_click_commands_if_present(
                 let dispatcher = server.command_dispatcher.load();
                 dispatcher.handle_command(&source, &command);
             }
-            ClickEvent::ShowDialog { dialog } => show_inline_dialog(player, &dialog),
+            ClickEvent::ShowDialog { dialog } => show_dialog(&server, player, &dialog),
             ClickEvent::Custom { id, payload } => {
                 fire_custom_click_action(&server, player, &id, payload.as_ref());
             }

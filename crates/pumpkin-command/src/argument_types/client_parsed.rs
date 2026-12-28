@@ -93,6 +93,30 @@ impl IdStringArgumentType {
     }
 }
 
+/// An [`Identifier`] (read it with `IdentifierArgumentType::get`) the client completes on its own
+/// from a list it knows, like vanilla `SerializableCustomSuggestion`.
+pub struct ClientSuggestedId(pub SuggestionProviders);
+
+impl<S: CommandSource> ArgumentType<S> for ClientSuggestedId {
+    type Item = Identifier;
+
+    fn parse(&self, reader: &mut StringReader) -> Result<Identifier, CommandSyntaxError> {
+        Identifier::from_reader(reader)
+    }
+
+    fn client_side_parser(&self) -> JavaClientArgumentType {
+        JavaClientArgumentType::ResourceLocation
+    }
+
+    fn override_suggestion_providers(&self) -> Option<SuggestionProviders> {
+        Some(self.0)
+    }
+
+    fn examples(&self) -> Vec<String> {
+        examples!("foo", "foo:bar")
+    }
+}
+
 /// Everything up to the next space: what vanilla's criteria and similar
 /// arguments read (`ObjectiveCriteriaArgument` reads up to whitespace).
 pub struct WordArgumentType;

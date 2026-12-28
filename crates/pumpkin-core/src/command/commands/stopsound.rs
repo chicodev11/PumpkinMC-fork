@@ -1,10 +1,12 @@
 use pumpkin_data::sound::SoundCategory;
 use pumpkin_data::translation;
+use pumpkin_protocol::java::client::play::SuggestionProviders;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::permission::{Permission, PermissionDefault, PermissionRegistry};
 use pumpkin_util::text::TextComponent;
 
 use crate::command::argument_builder::{ArgumentBuilder, argument, command, literal};
+use crate::command::argument_types::client_parsed::ClientSuggestedId;
 use crate::command::argument_types::entity::EntityArgumentType;
 use crate::command::argument_types::identifier::IdentifierArgumentType;
 use crate::command::context::command_context::CommandContext;
@@ -104,17 +106,26 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
                     .executes(StopSoundExecutor(StopSoundMode::All))
                     .then(
                         literal("*").then(
-                            argument("sound", IdentifierArgumentType)
-                                .executes(StopSoundExecutor(StopSoundMode::Sound)),
+                            argument(
+                                "sound",
+                                ClientSuggestedId(SuggestionProviders::AvailableSounds),
+                            )
+                            .executes(StopSoundExecutor(StopSoundMode::Sound)),
                         ),
                     ),
                 |targets, &(name, category)| {
                     targets.then(
                         literal(name)
                             .executes(StopSoundExecutor(StopSoundMode::Category(category)))
-                            .then(argument("sound", IdentifierArgumentType).executes(
-                                StopSoundExecutor(StopSoundMode::CategoryAndSound(category)),
-                            )),
+                            .then(
+                                argument(
+                                    "sound",
+                                    ClientSuggestedId(SuggestionProviders::AvailableSounds),
+                                )
+                                .executes(StopSoundExecutor(
+                                    StopSoundMode::CategoryAndSound(category),
+                                )),
+                            ),
                     )
                 },
             ),

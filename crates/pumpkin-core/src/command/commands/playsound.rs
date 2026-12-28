@@ -4,6 +4,7 @@ use pumpkin_data::sound::{Sound, SoundCategory};
 use pumpkin_data::translation;
 use pumpkin_protocol::IdOr;
 use pumpkin_protocol::java::client::play::CSoundEffect;
+use pumpkin_protocol::java::client::play::SuggestionProviders;
 use pumpkin_util::PermissionLvl;
 use pumpkin_util::identifier::Identifier;
 use pumpkin_util::math::vector3::Vector3;
@@ -13,6 +14,7 @@ use pumpkin_util::text::TextComponent;
 use crate::command::argument_builder::{
     ArgumentBuilder, LiteralArgumentBuilder, argument, command, literal,
 };
+use crate::command::argument_types::client_parsed::ClientSuggestedId;
 use crate::command::argument_types::coordinates::vec3::Vec3ArgumentType;
 use crate::command::argument_types::core::float::FloatArgumentType;
 use crate::command::argument_types::entity::EntityArgumentType;
@@ -321,7 +323,11 @@ pub fn register(dispatcher: &mut CommandDispatcher, registry: &PermissionRegistr
         PermissionDefault::Op(PermissionLvl::Two),
     ));
 
-    let mut sound_arg = argument("sound", IdentifierArgumentType).executes(PlaySoundExecutor {
+    let mut sound_arg = argument(
+        "sound",
+        ClientSuggestedId(SuggestionProviders::AvailableSounds),
+    )
+    .executes(PlaySoundExecutor {
         step: PlaySoundStep::SoundOnly,
     });
 
