@@ -23,6 +23,11 @@ PR_TEST_MATRIX = {
     ]
 }
 
+# Pull requests into these branches are only checked on Linux, to save Actions minutes.
+LINUX_ONLY_BASE_BRANCHES = {"dev"}
+
+LINUX_TEST_MATRIX = {"include": [{"name": "Linux x64", "os": "ubuntu-latest"}]}
+
 FULL_TEST_MATRIX = {
     "include": [
         {"name": "Linux x64", "os": "ubuntu-latest"},
@@ -46,6 +51,7 @@ RUST_CI_IGNORED_ROOTS = {
     ".github/ISSUE_TEMPLATE",
     ".devcontainer",
     "docs",
+    "tools/vanilla-compare",
 }
 
 RUST_CI_IGNORED_FILES = {
@@ -63,9 +69,14 @@ RUST_CI_IGNORED_FILES = {
     ".editorconfig",
     ".envrc",
     ".gitignore",
+    "AGENTS.md",
+    "CLAUDE.md",
     "CODE_OF_CONDUCT.md",
     "CONTRIBUTING.md",
     "Dockerfile",
+    "FORK_DONE.md",
+    "FORK_STATUS.md",
+    "FORK_TODO.md",
     "LICENSE",
     "README.md",
     "SECURITY.md",
@@ -257,7 +268,12 @@ def plan(args: argparse.Namespace) -> None:
         }.get(args.event, f"Triggered by {args.event.replace('_', ' ')}")
 
     has_code = bool(selected)
-    test_matrix = FULL_TEST_MATRIX if run_full else PR_TEST_MATRIX
+    if args.event == "pull_request" and args.base_branch in LINUX_ONLY_BASE_BRANCHES:
+        test_matrix = LINUX_TEST_MATRIX
+    elif run_full:
+        test_matrix = FULL_TEST_MATRIX
+    else:
+        test_matrix = PR_TEST_MATRIX
     outputs = {
         "affected_packages": json.dumps(selected, separators=(",", ":")),
         "has_code": str(has_code).lower(),
@@ -328,6 +344,7 @@ def parse_args() -> argparse.Namespace:
     plan_parser = subparsers.add_parser("plan")
     plan_parser.add_argument("--event", required=True)
     plan_parser.add_argument("--base", default="")
+    plan_parser.add_argument("--base-branch", default="")
     plan_parser.add_argument("--head", default="")
     plan_parser.add_argument("--output", required=True)
     plan_parser.set_defaults(func=plan)

@@ -57,12 +57,14 @@ jobs:
       - name: Select affected packages
         id: plan
         env:
+          CI_BASE_BRANCH: ${{ github.base_ref }}
           CI_BASE_SHA: ${{ github.event.pull_request.base.sha }}
           CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: >-
           python .github/scripts/ci_packages.py plan
           --event "${{ github.event_name }}"
           --base "$CI_BASE_SHA"
+          --base-branch "$CI_BASE_BRANCH"
           --head "$CI_HEAD_SHA"
           --output "$GITHUB_OUTPUT"
 
@@ -196,8 +198,10 @@ jobs:
   test_android:
     name: Test on Android AArch64
     needs: [prepare, format, clippy, check_wit]
+    # Pull requests into dev are only checked on Linux.
     if: >-
       !cancelled() &&
+      github.base_ref != 'dev' &&
       needs.prepare.outputs.run_full == 'true' &&
       needs.format.result == 'success' &&
       needs.clippy.result == 'success' &&
@@ -244,6 +248,7 @@ jobs:
     if: >-
       !cancelled() &&
       github.event_name == 'pull_request' &&
+      github.base_ref != 'dev' &&
       needs.prepare.outputs.has_code == 'true' &&
       needs.test.result == 'success'
     runs-on: ${{ matrix.os }}
@@ -283,6 +288,7 @@ jobs:
     if: >-
       !cancelled() &&
       github.event_name == 'pull_request' &&
+      github.base_ref != 'dev' &&
       needs.prepare.outputs.has_code == 'true' &&
       needs.test.result == 'success' &&
       (needs.test_android.result == 'success' ||
