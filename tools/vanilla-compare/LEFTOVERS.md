@@ -30,5 +30,5 @@
 - Enchantment block predicates other than `matching_block_tag`, `matching_blocks`, `matching_fluids`, `unobstructed` and `all_of` count as true; `block_state` providers other than the simple one, lists in `immune_blocks`, mob effect tags in `to_apply` and custom sound names are not read; the description is reduced to a string.
 - `change_item_damage` for a projectile hit or a weapon that is not held; a negative durability change does nothing.
 - `placed_block` advancement conditions only look at the block, not at the item or the location.
-- The `remove_effects` consume effect ignores a `#tag` of effects; a consumable with `consume_seconds` 0 is consumed one tick later than in vanilla.
+- A consumable with `consume_seconds` 0 is consumed one tick later than in vanilla.
 - Invalid entries inside item components are skipped instead of rejecting the whole component.

@@ -4,7 +4,13 @@ use std::sync::{Arc, atomic::Ordering};
 
 use arc_swap::ArcSwap;
 use pumpkin_config::{AdvancedConfiguration, BasicConfiguration, TelemetryConfig};
-use pumpkin_data::{damage::DamageType, entity::EntityType};
+use pumpkin_data::{
+    damage::DamageType,
+    data_component_impl::{IDSet, food::ConsumeEffect},
+    effect::StatusEffect,
+    entity::EntityType,
+    potion::Effect,
+};
 use pumpkin_protocol::{ConnectionState, java::client::play::RenderType};
 use pumpkin_util::{
     GameMode,
@@ -256,6 +262,59 @@ async fn an_entity_that_cannot_be_attacked_keeps_the_charge() -> TestResult {
             "{}",
             entity_type.resource_name
         );
+    }
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn remove_effects_takes_a_tag() -> TestResult {
+    let mut fixture = Fixture::new()?;
+    let player = fixture.player("Milk")?;
+    let packs = &fixture.server.datapack_manager;
+    packs.insert_tag("mob_effect", "test:slow", &["minecraft:slowness"]);
+    packs.insert_tag(
+        "mob_effect",
+        "test:bad",
+        &["minecraft:poison", "#test:slow"],
+    );
+    packs.insert_tag(
+        "mob_effect",
+        "test:broken",
+        &["minecraft:speed", "#test:none"],
+    );
+    for effect_type in [
+        &StatusEffect::POISON,
+        &StatusEffect::SLOWNESS,
+        &StatusEffect::SPEED,
+    ] {
+        assert!(player.living_entity.add_effect(Effect {
+            effect_type,
+            duration: 200,
+            amplifier: 0,
+            ambient: false,
+            show_particles: true,
+            show_icon: true,
+            blend: false,
+        }));
+    }
+
+    // A tag nobody has, and one that names a missing tag, hold nothing.
+    for (tag, left) in [
+        ("test:none", [true, true, true]),
+        ("test:broken", [true, true, true]),
+        ("test:bad", [false, false, true]),
+    ] {
+        player.living_entity.apply_consume_effects(
+            player.as_ref(),
+            &[ConsumeEffect::RemoveEffects(IDSet::Tag(tag.into()))],
+        );
+        let has = [
+            &StatusEffect::POISON,
+            &StatusEffect::SLOWNESS,
+            &StatusEffect::SPEED,
+        ]
+        .map(|effect| player.living_entity.has_effect(effect));
+        assert_eq!(has, left, "{tag}");
     }
     Ok(())
 }

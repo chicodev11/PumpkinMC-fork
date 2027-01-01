@@ -44,7 +44,7 @@ use pumpkin_data::data_component_impl::SwingAnimationImpl;
 use pumpkin_data::data_component_impl::food::{ConsumableImpl, ConsumeAnimation, ConsumeEffect};
 use pumpkin_data::data_component_impl::{
     AttributeModifiersImpl, BlocksAttacksImpl, DeathProtectionImpl, EnchantmentsImpl,
-    EquipmentSlot, EquippableImpl, FoodImpl, UseRemainderImpl,
+    EquipmentSlot, EquippableImpl, FoodImpl, IDSet, UseRemainderImpl,
 };
 use pumpkin_data::effect::StatusEffect;
 use pumpkin_data::entity::{EntityPose, EntityStatus, EntityType};
@@ -6440,8 +6440,26 @@ impl LivingEntity {
         );
     }
 
+    /// Vanilla `RemoveStatusEffectsConsumeEffect.apply`. A tag that is not loaded is empty.
+    fn remove_effects(&self, effects: &IDSet<StatusEffect>) {
+        let tagged;
+        let effects = match effects {
+            IDSet::IDs(ids) => ids.as_ref(),
+            IDSet::Tag(tag) => {
+                let server = self.entity.world.load().server.upgrade();
+                tagged = server
+                    .and_then(|server| server.datapack_manager.get_tagged_effects(tag))
+                    .unwrap_or_default();
+                tagged.as_slice()
+            }
+        };
+        for effect_type in effects {
+            self.remove_effect(effect_type);
+        }
+    }
+
     /// Vanilla `ConsumeEffect.apply` for each effect, from a consumable or death protection.
-    fn apply_consume_effects(&self, caller: &dyn EntityBase, effects: &[ConsumeEffect]) {
+    pub(crate) fn apply_consume_effects(&self, caller: &dyn EntityBase, effects: &[ConsumeEffect]) {
         for consume_effect in effects {
             match consume_effect {
                 ConsumeEffect::ApplyEffects((effects, probability)) => {
@@ -6474,11 +6492,7 @@ impl LivingEntity {
                     self.reset_effects_and_attributes();
                 }
                 ConsumeEffect::RemoveEffects(idset) => {
-                    if let pumpkin_data::data_component_impl::IDSet::IDs(ids) = idset {
-                        for effect_type in ids.iter() {
-                            self.remove_effect(effect_type);
-                        }
-                    }
+                    self.remove_effects(idset);
                 }
                 ConsumeEffect::TeleportRandomly(diameter, directional_particles) => {
                     // Java Edition dismounts the consumer before random teleport attempts.
