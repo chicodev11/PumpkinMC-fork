@@ -67,16 +67,13 @@ fn get_effects(context: &CommandContext) -> Result<Vec<&'static StatusEffect>, C
         ResourceOrTag::Tag(id) => context
             .server()
             .datapack_manager
-            .get_tag_values("mob_effect", &id.to_string())
+            .get_tagged_effects(&id.to_string())
             .ok_or_else(|| {
                 ERROR_UNKNOWN_TAG.create_without_context(
                     TextComponent::text(id.to_string()),
                     TextComponent::text("minecraft:mob_effect"),
                 )
-            })?
-            .iter()
-            .filter_map(|name| find(name))
-            .collect(),
+            })?,
     };
     if effects.is_empty() {
         return Err(ERROR_NO_EFFECTS.create_without_context());

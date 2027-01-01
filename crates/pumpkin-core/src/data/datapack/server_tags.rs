@@ -18,6 +18,50 @@ pub(super) type CategoryTags = HashMap<String, DynamicTagEntry>;
 pub(super) type TagEntry = (String, Option<u32>);
 
 impl DatapackManager {
+    /// The effects of a `mob_effect` tag, those of the tags it names included; `None` when no
+    /// pack has the tag or, as in vanilla, when it names something that does not exist.
+    #[must_use]
+    pub fn get_tagged_effects(&self, tag: &str) -> Option<Vec<&'static StatusEffect>> {
+        const CATEGORY: &str = "mob_effect";
+        let loaded = self
+            .tags
+            .read()
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        let tags = loaded.get(CATEGORY)?;
+        let tag = dynamic_registry::full_name(tag);
+        if !tags.contains_key(&tag) {
+            return None;
+        }
+        let entries = resolve(CATEGORY, tags, &tag).ok()?;
+        drop(loaded);
+        Some(
+            entries
+                .iter()
+                .filter_map(|(name, _)| {
+                    StatusEffect::from_name(name.strip_prefix("minecraft:").unwrap_or(name))
+                })
+                .collect(),
+        )
+    }
+
+    /// Adds a tag as a data pack would.
+    #[cfg(test)]
+    pub(crate) fn insert_tag(&self, category: &str, id: &str, values: &[&str]) {
+        self.tags
+            .write()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .entry(category.to_string())
+            .or_default()
+            .insert(
+                id.to_string(),
+                DynamicTagEntry {
+                    id: id.to_string(),
+                    values: values.iter().map(ToString::to_string).collect(),
+                    optional: HashSet::new(),
+                },
+            );
+    }
+
     /// Makes tag checks follow the loaded datapacks. Tags no pack changes keep their built-in
     /// contents, unless they name one that changed.
     pub fn apply_tags(&self) {
