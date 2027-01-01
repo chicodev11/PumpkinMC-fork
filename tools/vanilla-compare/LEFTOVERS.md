@@ -12,6 +12,16 @@
 ## 블록, 월드
 - `redstone_experiments`의 레드스톤 가루와 `Orientation`이 없음.
 
+- A dirt path placed under a solid block is refused instead of placing dirt (`PathBlock.getStateForPlacement`).
+- `/setblock` of a wither skull can summon the Wither (the check runs from `placed`).
+- Picking cave vine berries may drop them with `block_drops` off (not verified).
+- A waterlogged block that cannot survive once drained by a sponge is not broken (`SpongeBlock`, `pickupBlock`).
+- Seagrass cannot be placed in a bubble column.
+- Cocoa and mangrove leaves bonemeal notify neighbours (vanilla uses flag 2).
+- Furnaces reset cooking progress when the input has no recipe while burning.
+- Jigsaw `can_attach` does not handle a target with a null name.
+- Codegen: `trial_spawner.rs` drops defaulted fields (covered at run time for `loot_tables_to_eject`); an `overlay` feature whose `features` is a single object is generated empty (crimson part of `nylium_bonemeal`, hand-written in `nylium.rs`).
+
 ## 명령, 플레이어 데이터, 데이터팩
 - 플러그인 API에서 팀 색의 흰색은 "색 없음"으로 처리됨. 진짜 흰색 팀을 만드는 방법이 없음.
 - 차단 만료 문구에 시간대 이름 대신 오프셋이 나옴. `save-all`은 저장이 나중에 실패해도 1을 돌려줌.

@@ -346,7 +346,7 @@ impl Default for TrialSpawnerConfig {
                 data: SpawnData::default(),
                 weight: 1,
             }],
-            loot_tables_to_eject: Vec::new(),
+            loot_tables_to_eject: Self::default_loot_tables_to_eject(),
             items_to_drop_when_ominous: None,
         }
     }
@@ -383,7 +383,7 @@ impl From<&pumpkin_data::trial_spawner::TrialSpawnerConfigData> for TrialSpawner
             })
             .collect();
 
-        let loot_tables_to_eject = data
+        let mut loot_tables_to_eject: Vec<WeightedLootTable> = data
             .loot_tables_to_eject
             .iter()
             .map(|lt| WeightedLootTable {
@@ -391,6 +391,10 @@ impl From<&pumpkin_data::trial_spawner::TrialSpawnerConfigData> for TrialSpawner
                 weight: lt.weight,
             })
             .collect();
+        // The vanilla data files leave out fields that have their default value.
+        if loot_tables_to_eject.is_empty() {
+            loot_tables_to_eject = Self::default_loot_tables_to_eject();
+        }
 
         Self {
             spawn_range: data.spawn_range,
@@ -410,6 +414,20 @@ impl TrialSpawnerConfig {
     pub const DEFAULT_ITEMS_TO_DROP_WHEN_OMINOUS: &'static str =
         "minecraft:spawners/trial_chamber/items_to_drop_when_ominous";
     pub const TICKS_BETWEEN_ITEM_SPAWNERS: i64 = 160;
+
+    /// Vanilla `TrialSpawnerConfig.Builder.lootTablesToEject`.
+    fn default_loot_tables_to_eject() -> Vec<WeightedLootTable> {
+        [
+            "minecraft:spawners/trial_chamber/consumables",
+            "minecraft:spawners/trial_chamber/key",
+        ]
+        .into_iter()
+        .map(|data| WeightedLootTable {
+            data: data.to_string(),
+            weight: 1,
+        })
+        .collect()
+    }
 
     #[must_use]
     pub fn from_key(key: &str) -> Option<Self> {
@@ -593,16 +611,15 @@ impl TrialSpawnerConfig {
         }
         nbt.put("spawn_potentials", NbtTag::List(potentials_list));
 
-        if !self.loot_tables_to_eject.is_empty() {
-            let mut loot_list = Vec::new();
-            for loot in &self.loot_tables_to_eject {
-                let mut loot_cmp = NbtCompound::new();
-                loot_cmp.put_string("data", loot.data.clone());
-                loot_cmp.put_int("weight", loot.weight);
-                loot_list.push(NbtTag::Compound(loot_cmp));
-            }
-            nbt.put("loot_tables_to_eject", NbtTag::List(loot_list));
+        // Written even when empty: a missing list loads as the default one.
+        let mut loot_list = Vec::new();
+        for loot in &self.loot_tables_to_eject {
+            let mut loot_cmp = NbtCompound::new();
+            loot_cmp.put_string("data", loot.data.clone());
+            loot_cmp.put_int("weight", loot.weight);
+            loot_list.push(NbtTag::Compound(loot_cmp));
         }
+        nbt.put("loot_tables_to_eject", NbtTag::List(loot_list));
 
         if let Some(drop) = &self.items_to_drop_when_ominous {
             nbt.put_string("items_to_drop_when_ominous", drop.clone());

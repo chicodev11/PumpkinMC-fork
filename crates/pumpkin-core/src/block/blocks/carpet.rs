@@ -1,6 +1,6 @@
 use crate::block::{
     BlockBehaviour, BonemealArgs, CanPlaceAtArgs, GetStateForNeighborUpdateArgs, OnPlaceArgs,
-    PlayerPlacedArgs, is_exception_for_connection,
+    PlayerPlacedArgs, blocks::vine::is_acceptable_neighbour,
 };
 use pumpkin_data::block_properties::{
     EastWall, HorizontalFacing, NorthWall, PaleMossCarpetLikeProperties, SouthWall, WestWall,
@@ -87,9 +87,8 @@ impl PaleMossCarpetBlock {
             return false;
         }
         let neighbor_pos = pos.offset(direction.to_offset());
-        let neighbor_block = block_accessor.get_block(&neighbor_pos);
-        block_accessor.is_face_sturdy(&neighbor_pos, direction.opposite())
-            && !is_exception_for_connection(neighbor_block)
+        // Vanilla `MultifaceBlock.canAttachTo`: leaves and pumpkins carry the sides too.
+        is_acceptable_neighbour(block_accessor, &neighbor_pos, direction)
     }
 
     const fn get_side(props: PaleMossCarpetLikeProperties, dir: HorizontalFacing) -> u8 {

@@ -1120,7 +1120,20 @@ impl TrackedEntity {
                 for effect in effects_guard.values() {
                     match player.client.as_ref() {
                         // A Java client is told about the effects of itself and its vehicle only.
-                        ClientPlatform::Java(_) => {}
+                        // A restored vehicle can be mounted before the client knows it, so its
+                        // rider is told again once it is spawned.
+                        ClientPlatform::Java(client) => {
+                            let riding = player
+                                .get_entity()
+                                .get_vehicle()
+                                .is_some_and(|v| v.get_entity().entity_id == self.entity_id);
+                            if riding {
+                                let packet = living.effect_packet(effect, false);
+                                if let Ok(data) = client.serialize_packet(&packet) {
+                                    client.try_enqueue_packet(data);
+                                }
+                            }
+                        }
                         ClientPlatform::Bedrock(client) => {
                             let pkt = pumpkin_protocol::bedrock::client::CMobEffect {
                                 target_runtime_id: (self.entity_id as u64).into(),
