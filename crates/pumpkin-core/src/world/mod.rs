@@ -152,9 +152,7 @@ use pumpkin_protocol::{
 };
 use pumpkin_protocol::{
     codec::item_stack_seralizer::{ItemStackSerializer, ItemStackTemplateSerializer},
-    java::client::play::{
-        CBlockEvent, CParticle, CRemoveMobEffect, CSetEquipment, CUpdateMobEffect,
-    },
+    java::client::play::{CBlockEvent, CParticle, CRemoveMobEffect, CSetEquipment},
 };
 use pumpkin_util::resource_location::ResourceLocation;
 use pumpkin_util::text::{TextComponent, color::NamedColor};
@@ -1435,6 +1433,29 @@ impl World {
         self.broadcast_entity_event(entity, java_status, bedrock_status);
     }
 
+    /// Vanilla tells only the entity itself, if a player, and the players riding it about its
+    /// effects (`ServerPlayer.onEffectAdded`, `LivingEntity.sendEffectToPassengers`).
+    pub(crate) fn send_to_effect_viewers<P: ClientPacket + Sync>(
+        &self,
+        entity: &Entity,
+        own: &P,
+        riders: &P,
+    ) {
+        if let Some(player) = self.get_player_by_id(entity.entity_id) {
+            player.try_send_client_packet(own);
+        }
+        let passengers = entity
+            .passengers
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        for passenger in passengers {
+            if let Some(player) = passenger.get_player() {
+                player.try_send_client_packet(riders);
+            }
+        }
+    }
+
     pub fn send_remove_mob_effect(&self, entity: &Entity, effect_type: &'static StatusEffect) {
         let je_packet =
             CRemoveMobEffect::new(entity.entity_id.into(), VarInt(i32::from(effect_type.id)));
@@ -1449,41 +1470,14 @@ impl World {
             tick: VarULong(0),
             ambient: false,
         };
-        self.send_to_tracking_players_and_self_editioned(entity, &je_packet, &be_packet);
-    }
-
-    pub fn send_add_mob_effect(&self, entity: &Entity, effect: &pumpkin_data::potion::Effect) {
-        let mut flags: i8 = 0;
-        if effect.ambient {
-            flags |= 0x01;
+        self.send_to_effect_viewers(entity, &je_packet, &je_packet);
+        self.send_to_tracking_players_bedrock(entity, &be_packet);
+        if let Some(player) = self.get_player_by_id(entity.entity_id)
+            && let crate::net::ClientPlatform::Bedrock(client) = player.client.as_ref()
+            && let Ok(data) = client.serialize_packet(&be_packet)
+        {
+            client.try_enqueue_packet(data);
         }
-        if effect.show_particles {
-            flags |= 0x02;
-        }
-        if effect.show_icon {
-            flags |= 0x04;
-        }
-
-        let je_packet = CUpdateMobEffect::new(
-            VarInt(entity.entity_id),
-            VarInt(i32::from(effect.effect_type.id)),
-            VarInt(i32::from(effect.amplifier)),
-            VarInt(effect.duration),
-            flags,
-        );
-
-        let be_packet = pumpkin_protocol::bedrock::client::CMobEffect {
-            target_runtime_id: VarULong(entity.entity_id as u64),
-            event_id: pumpkin_protocol::bedrock::client::CMobEffect::EVENT_ADD,
-            effect_id: VarInt(effect.effect_type.to_bedrock_id()),
-            effect_amplifier: VarInt(i32::from(effect.amplifier)),
-            show_particles: effect.show_particles,
-            effect_duration_ticks: VarInt(effect.duration),
-            tick: VarULong(0),
-            ambient: effect.ambient,
-        };
-
-        self.send_to_tracking_players_and_self_editioned(entity, &je_packet, &be_packet);
     }
 
     pub fn send_to_tracking_players<P: ClientPacket + Sync>(&self, entity: &Entity, packet: &P) {

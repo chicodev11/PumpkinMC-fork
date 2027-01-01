@@ -618,6 +618,10 @@ Large:
 
 ## Done
 
+- 2027-01-01 (scheduled cloud run) two LEFTOVERS items:
+  - Creaking paths stop 32 blocks from its heart (`Creaking.HomeNodeEvaluator`, `WalkNodeEvaluator::home_limit`).
+  - Effect packets go only to the entity itself and its player riders; riders get the vehicle's effects on mounting and lose them on dismounting (`ServerPlayer.onEffectAdded`/`startRiding`/`removeVehicle`, `LivingEntity.sendEffectToPassengers`). Java only; Bedrock packets as before. A removal is sent only when there was an effect.
+  - Not tried in a client. Check in game: status icons and darkness fade-in, riding a horse with an effect, a creaking chased away from its heart.
 - 2027-01-01 `RemoveStatusEffectsConsumeEffect`: the `remove_effects` consume effect takes a `#tag` of effects. Tags inside tags count there and in `/effect` (`DatapackManager::get_tagged_effects`). First pull request of the cloud flow.
 - 2027-01-01 full checks of everything since 6bedf2b89, then pushed: format and clippy clean (lint fixes only), workspace tests pass, tester 2x, redstone equal, parity only the known `nextGaussian` last bit. Work notes are tracked in git from now on; cloud session and review rules are in AGENTS.md. Not tried in a client.
 - 2026-12-29 `Player`, `ServerPlayer`, `ServerPlayerGameMode` and the scoreboard criteria compared a second time, method by method (local commit 9c587ac7f, not pushed; the user stays with Claude Code, no handover to Codex). `cargo check` of core and both wasm hosts is clean, 224 touched lib tests pass. Still not run since 6bedf2b89: clippy, workspace tests, tester 2-3x, redstone, parity. Not tried in a client.

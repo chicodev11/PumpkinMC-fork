@@ -13,6 +13,14 @@ pub struct WalkNodeEvaluator {
     path_types_cache: FxHashMap<Vector3<i32>, PathType>,
     reusable_neighbors: [Option<Node>; 4],
     pub is_amphibious: bool,
+    /// Vanilla `Creaking.HomeNodeEvaluator`: no path leads further from this block.
+    pub home_limit: Option<BlockPos>,
+}
+
+/// Blocks more than 32 from `home` are closed, except those that lead back towards it.
+fn beyond_home(home: BlockPos, pos: Vector3<i32>, mob_pos: Vector3<i32>) -> bool {
+    let distance = home.squared_distance(&BlockPos(pos));
+    distance > 1024 && distance >= home.squared_distance(&BlockPos(mob_pos))
 }
 
 impl WalkNodeEvaluator {
@@ -23,6 +31,7 @@ impl WalkNodeEvaluator {
             path_types_cache: FxHashMap::default(),
             reusable_neighbors: [None, None, None, None],
             is_amphibious: false,
+            home_limit: None,
         }
     }
 
@@ -641,6 +650,12 @@ impl NodeEvaluator for WalkNodeEvaluator {
     }
 
     fn get_path_type(&mut self, context: &mut PathfindingContext, pos: Vector3<i32>) -> PathType {
+        if self
+            .home_limit
+            .is_some_and(|home| beyond_home(home, pos, context.mob_position()))
+        {
+            return PathType::Blocked;
+        }
         context.get_land_node_type(pos)
     }
 
@@ -680,5 +695,23 @@ impl NodeEvaluator for WalkNodeEvaluator {
 impl Default for WalkNodeEvaluator {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn home_limit_closes_only_blocks_further_out() {
+        let home = BlockPos::new(0, 64, 0);
+        let at = |x| Vector3::new(x, 64, 0);
+        // Exactly 32 blocks away is still open.
+        assert!(!beyond_home(home, at(32), at(0)));
+        assert!(beyond_home(home, at(33), at(0)));
+        // A mob already further out may walk back, and not further away.
+        assert!(!beyond_home(home, at(39), at(40)));
+        assert!(beyond_home(home, at(40), at(40)));
+        assert!(beyond_home(home, at(41), at(40)));
     }
 }

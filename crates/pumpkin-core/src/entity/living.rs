@@ -58,7 +58,7 @@ use pumpkin_nbt::compound::NbtCompound;
 use pumpkin_nbt::tag::NbtTag;
 use pumpkin_protocol::codec::var_int::VarInt;
 use pumpkin_protocol::java::client::play::{
-    CHurtAnimation, CSwingArm, CTakeItemEntity, CUpdateMobEffect,
+    CHurtAnimation, CRemoveMobEffect, CSwingArm, CTakeItemEntity, CUpdateMobEffect,
 };
 use pumpkin_protocol::{
     codec::item_stack_seralizer::ItemStackSerializer,
@@ -2037,7 +2037,7 @@ impl LivingEntity {
             }
         }
 
-        self.send_effect_update(effect);
+        self.send_effect_update(effect, is_new);
         if is_new
             && !self.entity.is_silent()
             && let Some(sound) = effect.effect_type.apply_sound
@@ -2088,35 +2088,64 @@ impl LivingEntity {
         }
     }
 
-    /// Sends the running instance of an effect to the players around.
-    fn send_effect_update(&self, effect: &Effect) {
-        // Broadcast effect to nearby players
-        let mut flag: i8 = 0;
+    /// The Java packet for the running instance of an effect, vanilla
+    /// `ClientboundUpdateMobEffectPacket`.
+    pub(crate) fn effect_packet(&self, effect: &Effect, blend: bool) -> CUpdateMobEffect {
+        let mut flags: i8 = 0;
         if effect.ambient {
-            flag |= 1;
+            flags |= 1;
         }
         if effect.show_particles {
-            flag |= 2;
+            flags |= 2;
         }
         if effect.show_icon {
-            flag |= 4;
+            flags |= 4;
         }
-        if effect.blend
-            || effect.effect_type.fade_in_ticks != 0
-            || effect.effect_type.fade_out_ticks != 0
-            || effect.effect_type.fade_out_threshold_ticks != 0
-        {
-            flag |= 8;
+        if blend {
+            flags |= 8;
         }
-
-        let je_packet = CUpdateMobEffect::new(
+        CUpdateMobEffect::new(
             self.entity.entity_id.into(),
             VarInt(i32::from(effect.effect_type.id)),
             effect.amplifier.into(),
             effect.duration.into(),
-            flag,
-        );
+            flags,
+        )
+    }
 
+    /// Vanilla `ServerPlayer.startRiding` (`PlayerList.sendActiveEffects`).
+    pub(crate) fn send_effects_to_rider(&self, rider: &Player) {
+        let effects: Vec<_> = self
+            .active_effects
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .values()
+            .cloned()
+            .collect();
+        for effect in effects {
+            rider.try_send_client_packet(&self.effect_packet(&effect, false));
+        }
+    }
+
+    /// Vanilla `ServerPlayer.removeVehicle`.
+    pub(crate) fn remove_effects_from_rider(&self, rider: &Player) {
+        let effects: Vec<_> = self
+            .active_effects
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .keys()
+            .copied()
+            .collect();
+        for effect in effects {
+            rider.try_send_client_packet(&CRemoveMobEffect::new(
+                self.entity.entity_id.into(),
+                VarInt(i32::from(effect.id)),
+            ));
+        }
+    }
+
+    /// Sends the running instance of an effect to whoever is told about it.
+    fn send_effect_update(&self, effect: &Effect, is_new: bool) {
         let be_packet = pumpkin_protocol::bedrock::client::CMobEffect {
             target_runtime_id: VarULong(self.entity.entity_id as u64),
             event_id: pumpkin_protocol::bedrock::client::CMobEffect::EVENT_ADD,
@@ -2128,9 +2157,14 @@ impl LivingEntity {
             ambient: effect.ambient,
         };
 
-        let chunk_pos = self.entity.chunk_pos.load();
         let world = self.entity.world.load();
-        world.broadcast_to_chunk_editioned(chunk_pos, &je_packet, &be_packet);
+        // Vanilla lets the player's own client fade in an effect that is new.
+        world.send_to_effect_viewers(
+            &self.entity,
+            &self.effect_packet(effect, is_new),
+            &self.effect_packet(effect, false),
+        );
+        world.broadcast_to_chunk_bedrock(self.entity.chunk_pos.load(), &be_packet);
     }
 
     fn trigger_effects_changed(&self, source: Option<&dyn EntityBase>) {
@@ -2200,11 +2234,12 @@ impl LivingEntity {
             active_effects.remove(&effect_type).is_some()
         };
 
-        // Broadcast effect removal
-        self.entity
-            .world
-            .load()
-            .send_remove_mob_effect(&self.entity, effect_type);
+        if succeeded {
+            self.entity
+                .world
+                .load()
+                .send_remove_mob_effect(&self.entity, effect_type);
+        }
 
         // Remove attribute modifiers, if any
         if !effect_type.attribute_modifiers.is_empty() {

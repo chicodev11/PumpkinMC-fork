@@ -1119,28 +1119,8 @@ impl TrackedEntity {
             if let Ok(effects_guard) = living.active_effects.try_lock() {
                 for effect in effects_guard.values() {
                     match player.client.as_ref() {
-                        ClientPlatform::Java(client) => {
-                            let mut flags: i8 = 0;
-                            if effect.ambient {
-                                flags |= 0x01;
-                            }
-                            if effect.show_particles {
-                                flags |= 0x02;
-                            }
-                            if effect.show_icon {
-                                flags |= 0x04;
-                            }
-                            let pkt = pumpkin_protocol::java::client::play::CUpdateMobEffect::new(
-                                self.entity_id.into(),
-                                i32::from(effect.effect_type.id).into(),
-                                i32::from(effect.amplifier).into(),
-                                effect.duration.into(),
-                                flags,
-                            );
-                            if let Ok(data) = client.serialize_packet(&pkt) {
-                                client.try_enqueue_packet(data);
-                            }
-                        }
+                        // A Java client is told about the effects of itself and its vehicle only.
+                        ClientPlatform::Java(_) => {}
                         ClientPlatform::Bedrock(client) => {
                             let pkt = pumpkin_protocol::bedrock::client::CMobEffect {
                                 target_runtime_id: (self.entity_id as u64).into(),
