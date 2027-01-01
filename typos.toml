@@ -1,5 +1,12 @@
 [files]
-extend-exclude = ["assets/", "crates/pumpkin-data/src/generated"]
+extend-exclude = [
+    "assets/",
+    "crates/pumpkin-data/src/generated",
+    # Work notes and lists of vanilla class names and hashes
+    "FORK_*.md",
+    "tools/vanilla-compare/*.md",
+    "tools/vanilla-compare/*.txt",
+]
 
 [default.extend-words]
 handled = "handled"
@@ -25,5 +32,8 @@ areMergable = "areMergable"
 isMergable = "isMergable"
 combineWithNeigbour = "combineWithNeigbour"
 matchesStickyCritera = "matchesStickyCritera"
+attachsTo = "attachsTo"
+isDecending = "isDecending"
+isInterruptable = "isInterruptable"
 # Vanilla Aquifer constant, misspelled by Mojang
 FLOWING_UPDATE_SIMULARITY = "FLOWING_UPDATE_SIMULARITY"
