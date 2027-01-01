@@ -36,6 +36,7 @@
 - `checked.txt`의 해시는 사용자 PC의 `srcs4`(IntelliJ 디컴파일러) 기준이다. 클라우드에서는 `compare.mjs done`을 돌리지 않는다. 끝까지 비교한 클래스는 `FORK_TODO.md` "Done" 항목에 "기록할 클래스"로 적는다.
 - `assets/datapack`은 첫 빌드 때 `pumpkin-data`의 `build.rs`가 받아 만든다.
 - `-j 6`과 낮은 우선순위는 사용자 PC용 규칙이다. 클라우드에서는 메모리(약 16 GB)가 문제다: `pumpkin-data`를 먼저 혼자 빌드하고(`cargo test -j 1 -p pumpkin-data --no-run`) 나머지는 `-j 2`.
+- CI는 늘 최신 stable Rust로 clippy를 돌린다. 먼저 `rustup update stable`을 하고 `cargo clippy --workspace --all-targets --all-features`로 확인한다.
 - `golden.txt`와 `vanilla_trace.txt`가 없어 parity와 레드스톤 비교는 못 한다. 안 돌린 검사는 PR 본문에 적는다.
 - 사용자에게 물어야 하는 항목은 건너뛰고 PR 본문에 적는다.
 

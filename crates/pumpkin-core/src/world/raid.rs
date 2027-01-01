@@ -843,10 +843,11 @@ impl Raid {
             let raiders_alive = self.get_total_raiders_alive();
             if raiders_alive == 0 && self.has_more_waves() {
                 if self.raid_cooldown_ticks > 0 {
-                    let find = self.wave_spawn_pos.map_or_else(
-                        || self.raid_cooldown_ticks % 5 == 0,
-                        |pos| !world.is_position_entity_ticking(&pos),
-                    );
+                    let find = self
+                        .wave_spawn_pos
+                        .map_or(self.raid_cooldown_ticks % 5 == 0, |pos| {
+                            !world.is_position_entity_ticking(&pos)
+                        });
                     if find {
                         self.wave_spawn_pos = self.find_random_spawn_pos(world, 8);
                     }

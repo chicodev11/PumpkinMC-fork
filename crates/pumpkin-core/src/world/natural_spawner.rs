@@ -1254,12 +1254,9 @@ pub fn is_spawn_position_ok(
                     .open_shulker_box_support(&block_pos.down())
                     .is_none_or(|support| support == BlockDirection::Up);
 
-            if is_valid_spawn_below {
-                is_valid_empty_spawn_block(world, cur, entity_type)
-                    && is_valid_empty_spawn_block(world, up, entity_type)
-            } else {
-                false
-            }
+            is_valid_spawn_below
+                && is_valid_empty_spawn_block(world, cur, entity_type)
+                && is_valid_empty_spawn_block(world, up, entity_type)
         }
         SpawnLocation::Unrestricted => true,
     }
@@ -1296,12 +1293,9 @@ pub fn is_spawn_position_ok_cache(
 
             let is_valid_spawn_below = is_valid_spawn_floor(down, entity_type);
 
-            if is_valid_spawn_below {
-                is_valid_empty_spawn_block(world, state, entity_type)
-                    && is_valid_empty_spawn_block(world, up, entity_type)
-            } else {
-                false
-            }
+            is_valid_spawn_below
+                && is_valid_empty_spawn_block(world, state, entity_type)
+                && is_valid_empty_spawn_block(world, up, entity_type)
         }
         SpawnLocation::Unrestricted => true,
     }
