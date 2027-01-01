@@ -31,12 +31,14 @@
 아래 "경로"의 `D:/`, `C:/`는 사용자 PC에만 있다. 클라우드에서는 이렇게 한다.
 
 - 브랜치: `CLAUDE.md`의 "Cloud sessions"를 따른다. `claude/` 브랜치에 푸시하고 `dev`로 가는 PR을 만든다. 병합은 사용자가 한다.
+- 언어 (사용자, 2027-01-01): PR 제목과 본문, 리뷰 답글, `FORK_TODO.md` 기록은 모두 영어로 쓴다. 사용자가 돌아와서 물으면 그때 한국어로 정리해 준다.
 - 푸시하지 않은 것은 사라질 수 있다. 항목 하나가 끝날 때마다 커밋하고 푸시한다.
 - 바닐라: `piston-meta.mojang.com`의 버전 목록에서 26.4 `server.jar`를 받아 저장소 밖(예: `~/vanilla/26.4`)에 풀고 `javap -p -c -constants`로 읽는다. 푸는 법은 `tools/vanilla-compare/README.md`. 이 파일들은 절대 커밋하지 않는다.
 - `checked.txt`의 해시는 사용자 PC의 `srcs4`(IntelliJ 디컴파일러) 기준이다. 클라우드에서는 `compare.mjs done`을 돌리지 않는다. 끝까지 비교한 클래스는 `FORK_TODO.md` "Done" 항목에 "기록할 클래스"로 적는다.
 - `assets/datapack`은 첫 빌드 때 `pumpkin-data`의 `build.rs`가 받아 만든다.
 - `-j 6`과 낮은 우선순위는 사용자 PC용 규칙이다. 클라우드에서는 메모리(약 16 GB)가 문제다: `pumpkin-data`를 먼저 혼자 빌드하고(`cargo test -j 1 -p pumpkin-data --no-run`) 나머지는 `-j 2`.
 - CI는 늘 최신 stable Rust로 clippy를 돌린다. 먼저 `rustup update stable`을 하고 `cargo clippy --workspace --all-targets --all-features`로 확인한다.
+- tester가 `SIGN_UPDATE inside the edit buffer was rejected`로만 실패하면 전부터 가끔 나던 실패다(원인 미확인). 그 때문에 코드를 고치지 말고 실패한 작업을 한 번만 다시 실행한다.
 - `golden.txt`와 `vanilla_trace.txt`가 없어 parity와 레드스톤 비교는 못 한다. 안 돌린 검사는 PR 본문에 적는다.
 - 사용자에게 물어야 하는 항목은 건너뛰고 PR 본문에 적는다.
 
@@ -122,7 +124,7 @@ parity에서 남아도 되는 차이는 `tools/vanilla-compare/README.md` 끝에
 
 ## Code Review Rules
 
-For automated reviewers of pull requests. Write findings in Korean.
+For automated reviewers of pull requests. Write findings in English.
 
 ### Vanilla behaviour
 
