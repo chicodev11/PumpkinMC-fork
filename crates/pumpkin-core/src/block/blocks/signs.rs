@@ -623,11 +623,10 @@ fn show_dialog(server: &crate::server::Server, player: &Arc<Player>, dialog: &Cl
                     .datapack_manager
                     .get_dynamic_registry_raw_id("minecraft:dialog", &id.to_string())
             });
-            match raw_id.and_then(|raw_id| u16::try_from(raw_id).ok()) {
-                Some(raw_id) => {
-                    player.try_send_client_packet(&CPlayShowDialog::new(IdOr::Id(raw_id)));
-                }
-                None => debug!("Skipping sign show_dialog with the unknown dialog {id}"),
+            if let Some(raw_id) = raw_id.and_then(|raw_id| u16::try_from(raw_id).ok()) {
+                player.try_send_client_packet(&CPlayShowDialog::new(IdOr::Id(raw_id)));
+            } else {
+                debug!("Skipping sign show_dialog with the unknown dialog {id}");
             }
         }
         _ => debug!("Skipping sign show_dialog without a dialog"),

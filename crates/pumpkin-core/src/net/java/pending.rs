@@ -784,6 +784,7 @@ impl PendingConnection {
         Some(event)
     }
 
+    #[allow(clippy::too_many_lines)]
     async fn handle_config_packet(
         &mut self,
         server: &Arc<Server>,

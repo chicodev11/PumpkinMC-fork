@@ -618,6 +618,7 @@ Large:
 
 ## Done
 
+- 2027-01-01 full checks of everything since 6bedf2b89, then pushed: format and clippy clean (lint fixes only), workspace tests pass, tester 2x, redstone equal, parity only the known `nextGaussian` last bit. Work notes are tracked in git from now on; cloud session and review rules are in AGENTS.md. Not tried in a client.
 - 2026-12-29 `Player`, `ServerPlayer`, `ServerPlayerGameMode` and the scoreboard criteria compared a second time, method by method (local commit 9c587ac7f, not pushed; the user stays with Claude Code, no handover to Codex). `cargo check` of core and both wasm hosts is clean, 224 touched lib tests pass. Still not run since 6bedf2b89: clippy, workspace tests, tester 2-3x, redstone, parity. Not tried in a client.
   - Fixed: scoreboard criteria (health, food, air, xp, level, deathCount, kill, team kill, every statistic) were not kept up to date; air and drowning; total experience was not stored; kill credit and statistics; sleeping, camera, spectators using items, attack rules, mining particles; creative mode put a burning player out.
   - New live tests with real players: `entity/player/vanilla_tests.rs` (a small fixture that can be reused).

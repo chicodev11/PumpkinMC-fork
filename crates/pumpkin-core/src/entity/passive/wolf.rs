@@ -288,19 +288,18 @@ impl Mob for WolfEntity {
         _reason: EntitySpawnReason,
         group_data: Option<SpawnGroupData>,
     ) -> Option<SpawnGroupData> {
-        let variant = match group_data {
-            Some(SpawnGroupData::Wolf { variant }) => variant,
-            _ => {
-                let pos = self.get_entity().block_pos.load();
-                crate::entity::variant_spawn::select_variant_to_spawn(
-                    world,
-                    "minecraft:wolf_variant",
-                    &pos,
-                    |count| self.get_random().random_range(0..count),
-                )
-                .and_then(|id| u8::try_from(id).ok())
-                .unwrap_or_else(|| select_variant(world.get_biome(&pos)).id())
-            }
+        let variant = if let Some(SpawnGroupData::Wolf { variant }) = group_data {
+            variant
+        } else {
+            let pos = self.get_entity().block_pos.load();
+            crate::entity::variant_spawn::select_variant_to_spawn(
+                world,
+                "minecraft:wolf_variant",
+                &pos,
+                |count| self.get_random().random_range(0..count),
+            )
+            .and_then(|id| u8::try_from(id).ok())
+            .unwrap_or_else(|| select_variant(world.get_biome(&pos)).id())
         };
         self.set_variant_id(variant);
         self.pick_random_sound_variant();

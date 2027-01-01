@@ -10487,7 +10487,6 @@ impl EntityBase for Player {
         self
     }
 
-    #[expect(clippy::too_many_lines)]
     fn write_custom_nbt(&self, nbt: &mut NbtCompound) {
         self.write_shoulders(nbt);
         nbt.put_int("DataVersion", DATA_VERSION);

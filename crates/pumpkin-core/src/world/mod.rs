@@ -393,22 +393,23 @@ fn sees_particles_at(player: &Player, position: Vector3<f64>) -> bool {
 
 /// Vanilla `PlayerList.placeNewPlayer`: the join message, naming a changed name's old one.
 fn join_message(player: &Player) -> TextComponent {
-    let message = if let Some(old_name) = player.previous_name.get() {
-        TextComponent::translate_cross(
-            translation::java::MULTIPLAYER_PLAYER_JOINED_RENAMED,
-            translation::bedrock::MULTIPLAYER_PLAYER_JOINED_RENAMED,
-            [
-                player.get_display_name(),
-                TextComponent::text(old_name.clone()),
-            ],
-        )
-    } else {
-        TextComponent::translate_cross(
-            translation::java::MULTIPLAYER_PLAYER_JOINED,
-            translation::bedrock::MULTIPLAYER_PLAYER_JOINED,
-            [player.get_display_name()],
-        )
-    };
+    let name = player.get_display_name();
+    let message = player.previous_name.get().map_or_else(
+        || {
+            TextComponent::translate_cross(
+                translation::java::MULTIPLAYER_PLAYER_JOINED,
+                translation::bedrock::MULTIPLAYER_PLAYER_JOINED,
+                [name.clone()],
+            )
+        },
+        |old_name| {
+            TextComponent::translate_cross(
+                translation::java::MULTIPLAYER_PLAYER_JOINED_RENAMED,
+                translation::bedrock::MULTIPLAYER_PLAYER_JOINED_RENAMED,
+                [name.clone(), TextComponent::text(old_name.clone())],
+            )
+        },
+    );
     message.color_named(NamedColor::Yellow)
 }
 
@@ -5356,7 +5357,7 @@ impl World {
         }
         // Vanilla `PlayerList.placeNewPlayer`: `sendInitialRecipeBook` (only known recipes).
         player.send_initial_recipe_book(server);
-        let msg_comp = join_message(&player);
+        let msg_comp = join_message(player);
         player.load_and_spawn_ender_pearls(server);
         let mut event = PlayerJoinEvent::new(player.clone(), msg_comp);
 

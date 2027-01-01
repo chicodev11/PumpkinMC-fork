@@ -103,7 +103,7 @@ fn next_float(rng: &mut impl RandomImpl, min: f32, max: f32) -> f32 {
 }
 
 /// Java's `Math.max` / `Math.min`: a NaN operand gives NaN.
-fn java_max(a: f32, b: f32) -> f32 {
+const fn java_max(a: f32, b: f32) -> f32 {
     if a.is_nan() || b.is_nan() {
         f32::NAN
     } else {
@@ -111,7 +111,7 @@ fn java_max(a: f32, b: f32) -> f32 {
     }
 }
 
-fn java_min(a: f32, b: f32) -> f32 {
+const fn java_min(a: f32, b: f32) -> f32 {
     if a.is_nan() || b.is_nan() {
         f32::NAN
     } else {
@@ -202,6 +202,7 @@ impl<'a, 'b> Calculator<'a, 'b> {
     }
 
     /// Vanilla `ContextIntProvider.getIntUnsafe`.
+    #[allow(clippy::too_many_lines)]
     pub fn int(&mut self, provider: &Value) -> Number<i32> {
         if let Some(value) = scalar(provider) {
             return Ok(value as i32);
@@ -292,24 +293,24 @@ impl<'a, 'b> Calculator<'a, 'b> {
                     ))
                 }
             }
-            "conditional" => match self.conditional(provider)? {
-                Some(value) => self.int(value),
-                None => Ok(0),
-            },
-            "number_dispatcher" => match self.dispatch(provider)? {
-                Some(value) => self.int(value),
-                None => Ok(0),
-            },
+            "conditional" => self
+                .conditional(provider)?
+                .map_or(Ok(0), |value| self.int(value)),
+            "number_dispatcher" => self
+                .dispatch(provider)?
+                .map_or(Ok(0), |value| self.int(value)),
             "weighted_list" => {
                 let value = self.weighted(provider)?;
                 self.int(value)
             }
-            "score" => match self.score(provider)? {
-                Some(score) => Ok(score),
-                None => provider
-                    .get("fallback")
-                    .map_or(Ok(0), |fallback| self.int(fallback)),
-            },
+            "score" => self.score(provider)?.map_or_else(
+                || {
+                    provider
+                        .get("fallback")
+                        .map_or(Ok(0), |fallback| self.int(fallback))
+                },
+                Ok,
+            ),
             "storage" => match self.stored(provider)? {
                 // `Number.intValue`: whole numbers wrap, fractions saturate.
                 Some(NbtTag::Long(value)) => Ok(value as i32),
@@ -399,14 +400,12 @@ impl<'a, 'b> Calculator<'a, 'b> {
                 Ok(next_float(self.rng, min, max))
             }
             "from_int" => Ok(self.int(field(provider, "input")?)? as f32),
-            "conditional" => match self.conditional(provider)? {
-                Some(value) => self.float(value),
-                None => Ok(0.0),
-            },
-            "number_dispatcher" => match self.dispatch(provider)? {
-                Some(value) => self.float(value),
-                None => Ok(0.0),
-            },
+            "conditional" => self
+                .conditional(provider)?
+                .map_or(Ok(0.0), |value| self.float(value)),
+            "number_dispatcher" => self
+                .dispatch(provider)?
+                .map_or(Ok(0.0), |value| self.float(value)),
             "weighted_list" => {
                 let value = self.weighted(provider)?;
                 self.float(value)
@@ -417,12 +416,14 @@ impl<'a, 'b> Calculator<'a, 'b> {
             )
             .ok_or(NumberError::Malformed),
             "environment_attribute" => self.environment_attribute(provider),
-            "storage" => match self.stored(provider)? {
-                Some(tag) => Ok(tag_number(&tag).unwrap_or(0.0) as f32),
-                None => provider
-                    .get("fallback")
-                    .map_or(Ok(0.0), |fallback| self.float(fallback)),
-            },
+            "storage" => self.stored(provider)?.map_or_else(
+                || {
+                    provider
+                        .get("fallback")
+                        .map_or(Ok(0.0), |fallback| self.float(fallback))
+                },
+                |tag| Ok(tag_number(&tag).unwrap_or(0.0) as f32),
+            ),
             _ => Err(NumberError::Malformed),
         }
     }
@@ -538,7 +539,8 @@ impl<'a, 'b> Calculator<'a, 'b> {
             .ok_or(NumberError::Malformed)?;
         let target = field(provider, "target")?;
         let context = |name: &str| {
-            predicates::context_entity(self.params, name).map(|entity| entity.get_scoreboard_name())
+            predicates::context_entity(self.params, name)
+                .map(crate::entity::EntityBase::get_scoreboard_name)
         };
         let name = if let Some(name) = target.as_str() {
             context(name)

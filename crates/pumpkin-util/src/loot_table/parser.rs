@@ -654,34 +654,7 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
                         }
                     }
                     "furnace_smelt" => LootFunctionKind::FurnaceSmelt,
-                    "apply_bonus" => {
-                        let formula = function.get("formula").and_then(Value::as_str)?;
-                        let parameters = function.get("parameters");
-                        let formula = match formula.trim_start_matches("minecraft:") {
-                            "ore_drops" => LootBonusFormula::OreDrops,
-                            "uniform_bonus_count" => LootBonusFormula::UniformBonusCount(
-                                parameters
-                                    .and_then(|parameters| parameters.get("bonusMultiplier"))
-                                    .and_then(number)
-                                    .unwrap_or(1),
-                            ),
-                            "binomial_with_bonus_count" => {
-                                LootBonusFormula::BinomialWithBonusCount {
-                                    extra: parameters
-                                        .and_then(|parameters| parameters.get("extra"))
-                                        .and_then(number)
-                                        .unwrap_or(0),
-                                    probability: parameters
-                                        .and_then(|parameters| parameters.get("probability"))
-                                        .and_then(Value::as_f64)
-                                        .unwrap_or(0.0)
-                                        as f32,
-                                }
-                            }
-                            _ => return None,
-                        };
-                        LootFunctionKind::ApplyBonus(formula)
-                    }
+                    "apply_bonus" => LootFunctionKind::ApplyBonus(bonus_formula(function)?),
                     "enchanted_count_increase" | "looting_enchant" => {
                         LootFunctionKind::EnchantedCountIncrease {
                             count: provider(function.get("count")?)?,
@@ -740,4 +713,30 @@ impl<R: Fn(&str) -> Option<Value>> Parser<'_, R> {
             })
             .collect()
     }
+}
+
+/// The `formula` and `parameters` of an `apply_bonus` function.
+fn bonus_formula(function: &Value) -> Option<LootBonusFormula> {
+    let formula = function.get("formula").and_then(Value::as_str)?;
+    let parameters = function.get("parameters");
+    Some(match formula.trim_start_matches("minecraft:") {
+        "ore_drops" => LootBonusFormula::OreDrops,
+        "uniform_bonus_count" => LootBonusFormula::UniformBonusCount(
+            parameters
+                .and_then(|parameters| parameters.get("bonusMultiplier"))
+                .and_then(number)
+                .unwrap_or(1),
+        ),
+        "binomial_with_bonus_count" => LootBonusFormula::BinomialWithBonusCount {
+            extra: parameters
+                .and_then(|parameters| parameters.get("extra"))
+                .and_then(number)
+                .unwrap_or(0),
+            probability: parameters
+                .and_then(|parameters| parameters.get("probability"))
+                .and_then(Value::as_f64)
+                .unwrap_or(0.0) as f32,
+        },
+        _ => return None,
+    })
 }

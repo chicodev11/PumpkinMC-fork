@@ -13,6 +13,7 @@ pub struct CodeOfConduct(BTreeMap<String, String>);
 
 impl CodeOfConduct {
     /// The texts next to the server; none, with an error in the log, when they cannot be read.
+    #[must_use]
     pub fn load(enabled: bool) -> Self {
         if !enabled {
             return Self::default();

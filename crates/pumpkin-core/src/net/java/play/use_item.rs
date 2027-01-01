@@ -88,6 +88,7 @@ impl JavaClient {
             .on_use_with_rotation(&stack_for_use, player, use_yaw, use_pitch, hand);
     }
 
+    #[allow(clippy::too_many_lines)]
     fn prepare_hand_item_for_use(player: &Arc<Player>, hand: Hand, held: &mut ItemStack) {
         let inventory = player.inventory();
 

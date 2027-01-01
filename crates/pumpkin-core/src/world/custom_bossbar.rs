@@ -644,7 +644,7 @@ mod tests {
         let read = CustomBossbars::from_nbt(&data)
             .get_bossbar("test:full")
             .unwrap();
-        assert!(read.bossbar_data.title == bar.bossbar_data.title);
+        assert_eq!(read.bossbar_data.title, bar.bossbar_data.title);
         assert!(read.bossbar_data.color == BossbarColor::Purple);
         assert!(read.bossbar_data.division == BossbarDivisions::Notches12);
         assert_eq!(read.bossbar_data.flags, BossbarFlags::DRAGON_BAR);

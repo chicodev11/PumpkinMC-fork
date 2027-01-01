@@ -87,7 +87,7 @@ nice -n 19 cargo run -j 6 -p pumpkin-parity -- $V/golden.txt  # 계산과 데이
 ```bash
 R=$PWD/tools/redstone-compare
 REDSTONE_COMPARE=$R/scenarios.json TRACE_OUT=$R/pumpkin_trace.txt nice -n 19 cargo run -j 6 -p pumpkin-tester
-diff $R/vanilla_trace.txt $R/pumpkin_trace.txt    # 차이가 없어야 함
+diff --strip-trailing-cr $R/vanilla_trace.txt $R/pumpkin_trace.txt    # 차이가 없어야 함
 ```
 
 parity에서 남아도 되는 차이는 `tools/vanilla-compare/README.md` 끝에 있다. tester에는 가끔 실패하는 검사가 있다 (볼트 활성화 시간 초과, `SIGN_UPDATE`): 다시 돌려 본다.
@@ -110,8 +110,7 @@ parity에서 남아도 되는 차이는 `tools/vanilla-compare/README.md` 끝에
 
 자세한 것은 `FORK_TODO.md` "Done" 맨 위와 `git log origin/dev..dev`.
 
-- `origin/dev`는 `6bedf2b89`. 그 뒤의 커밋은 모두 로컬 `dev`에만 있다 (`cf01f6a60` 클래스 130개 비교, 이후는 `LEFTOVERS.md` 항목 수정).
-- `cf01f6a60`까지는 workspace check와 core/world/protocol 단위 테스트가 통과했다. 그 뒤 커밋은 `cargo check --workspace --tests`(`20a071be6`까지)나 고친 crate의 `cargo check --tests`와 관련 테스트만 했다. tester는 `88e0b370a`(접속 단계)에서 한 번 통과했다. **clippy, 전체 테스트, 레드스톤, parity는 안 돌렸고 게임에서 해 보지도 않았다.** 푸시 전에 돌려야 한다.
+- 2027-01-01에 로컬에 쌓였던 커밋을 전체 검사(포맷, clippy, 전체 테스트, tester 2번, parity, 레드스톤) 후 `dev`에 푸시했다. **게임에서 직접 해 보지는 않았다.**
 - 게임에서 볼 것: 네더 포털 왕복, 용암/물/불/가루눈 접촉, 투척 물약과 엔더 진주, 심은 거대 균사체, 약탈자/변명자/파괴수 습격, `/bossbar`(재시작 뒤에도 남는지), `/worldborder`, 서버 리소스팩을 켠 접속(30초 넘게 기다리기), 행동 강령(`enable_code_of_conduct`, `codeofconduct/en_us.txt`), 직소 블록 생성 버튼. 구조물 생성이 바뀌어 새 청크는 전과 다를 수 있다.
 
 ## 다음 할 일

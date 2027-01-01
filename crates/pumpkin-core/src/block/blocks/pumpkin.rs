@@ -38,8 +38,12 @@ impl crate::block::BlockBehaviour for PumpkinBlock {
                     let params = crate::world::loot::LootContextParameters {
                         world: Some(args.world),
                         position: Some(drop_pos),
-                        block_state: Some(pumpkin_data::BlockState::from_id(args.world.get_block_state_id(args.position))),
-                        interacting_entity: Some(args.player.as_ref() as &dyn crate::entity::EntityBase),
+                        block_state: Some(pumpkin_data::BlockState::from_id(
+                            args.world.get_block_state_id(args.position),
+                        )),
+                        interacting_entity: Some(
+                            args.player.as_ref() as &dyn crate::entity::EntityBase
+                        ),
                         tool: Some(args.item_stack.clone()),
                         ..Default::default()
                     };

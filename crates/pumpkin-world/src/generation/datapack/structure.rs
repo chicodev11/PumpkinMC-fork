@@ -302,7 +302,7 @@ fn parse_jigsaw_limits(v: &Value) -> Result<JigsawLimits> {
             horizontal,
             vertical,
         },
-        dimension_padding: DimensionPadding { bottom, top },
+        dimension_padding: DimensionPadding { top, bottom },
     })
 }
 

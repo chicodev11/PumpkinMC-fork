@@ -55,10 +55,10 @@ impl<'de> Deserialize<'de> for CriterionProgress {
         D: Deserializer<'de>,
     {
         let value = serde_json::Value::deserialize(deserializer)?;
-        Ok(Self(match value.as_str() {
-            Some(date) => parse_date(date).map(SystemTime::from),
-            None => serde_json::from_value(value).unwrap_or_default(),
-        }))
+        if let Some(date) = value.as_str() {
+            return Ok(Self(parse_date(date).map(SystemTime::from)));
+        }
+        Ok(Self(serde_json::from_value(value).unwrap_or_default()))
     }
 }
 

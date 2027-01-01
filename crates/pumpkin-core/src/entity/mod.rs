@@ -3521,6 +3521,7 @@ impl Entity {
     /// Vanilla `checkInsideBlocks(from, to, ...)` for one straight part of a movement: the
     /// blocks met on the way, at most `max_iterations` traversal steps. Returns the steps used.
     #[expect(clippy::too_many_arguments)]
+    #[allow(clippy::too_many_lines)]
     fn check_inside_blocks(
         &self,
         caller: &dyn EntityBase,
@@ -3645,6 +3646,7 @@ impl Entity {
 
     /// Vanilla `checkInsideBlocks` for this tick's movements: every block the box passed
     /// through acts on the entity once, not only those it ends in.
+    #[allow(clippy::too_many_lines)]
     fn apply_effects_from_blocks(
         &self,
         caller: &dyn EntityBase,

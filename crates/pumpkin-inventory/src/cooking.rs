@@ -79,7 +79,7 @@ pub struct CookingMatch {
     pub result: ItemStack,
 }
 
-fn dynamic_of_kind<'a>(
+const fn dynamic_of_kind<'a>(
     recipe: &'a DynamicRecipe,
     kind: &CookingRecipeKind,
 ) -> Option<&'a OwnedCookingRecipe> {

@@ -615,7 +615,6 @@ pub(super) fn matches_block(predicate: &Value, params: &LootContextParameters<'_
     };
     predicate.iter().all(
         |(key, expected)| match key.strip_prefix("minecraft:").unwrap_or(key) {
-            "type" | "condition" => true,
             "blocks" | "block" => holder_set_matches(expected, |name| {
                 name.strip_prefix('#').map_or_else(
                     || block.name == name.strip_prefix("minecraft:").unwrap_or(name),
@@ -987,7 +986,6 @@ fn int_range_matches(
 }
 
 /// Vanilla `FloatRangePredicate.test`.
-#[expect(clippy::float_cmp, reason = "vanilla compares exactly")]
 fn float_range_matches(
     range: &Value,
     input: f32,
@@ -1037,10 +1035,11 @@ pub(super) fn matches_time(
     params: &LootContextParameters<'_>,
     rng: &mut RandomGenerator,
 ) -> bool {
-    let time = match params.world {
-        Some(world) => clock_ticks(world, clock),
-        None => Some(params.world_time as i64),
-    };
+    let time = params
+        .world
+        .map_or(Some(params.world_time as i64), |world| {
+            clock_ticks(world, clock)
+        });
     time.is_some_and(|time| {
         let time = period
             .filter(|period| *period != 0)
