@@ -655,15 +655,13 @@ impl<'a> Explosion<'a> {
                 entity.pose.load(),
                 EntityPose::Digging | EntityPose::Emerging
             )
-        } else if entity_type.boat.is_some()
-            || crate::entity::vehicle::minecart::is_minecart(entity_type)
-        {
-            !mob_griefing
+        } else {
+            (entity_type.boat.is_some()
+                || crate::entity::vehicle::minecart::is_minecart(entity_type))
+                && !mob_griefing
                 && indirect
                     .get()
                     .is_some_and(|cause| cause.get_mob().is_some())
-        } else {
-            false
         }
     }
 

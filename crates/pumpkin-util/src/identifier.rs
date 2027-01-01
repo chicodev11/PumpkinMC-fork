@@ -348,11 +348,19 @@ impl Identifier {
     }
 }
 
+impl core::str::FromStr for Identifier {
+    type Err = IdentifierError;
+
+    fn from_str(value: &str) -> IdentifierCreationResult {
+        Self::parse(value)
+    }
+}
+
 impl TryFrom<&str> for Identifier {
     type Error = IdentifierError;
 
     fn try_from(value: &str) -> IdentifierCreationResult {
-        Self::parse(value)
+        value.parse()
     }
 }
 

@@ -51,7 +51,7 @@ impl CommandExecutor for OpCommandExecutor {
                 TextComponent::translate_cross(
                     translation::java::COMMANDS_OP_SUCCESS,
                     translation::bedrock::COMMANDS_OP_SUCCESS,
-                    [TextComponent::text(profile.name.clone())],
+                    [TextComponent::text(profile.name)],
                 ),
                 true,
             );
