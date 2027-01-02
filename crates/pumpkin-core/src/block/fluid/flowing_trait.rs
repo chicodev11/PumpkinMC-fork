@@ -624,7 +624,7 @@ fn drop_resources(world: &Arc<World>, from: &BlockPos, pos: &BlockPos, state_id:
             .unwrap_or_default();
     }
     for stack in drops {
-        world.drop_stack(pos, stack);
+        world.pop_resource(pos, stack);
     }
     crate::block::spawn_after_break(world, block, pos, true, None);
 }

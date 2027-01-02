@@ -1119,26 +1119,19 @@ impl TrackedEntity {
             if let Ok(effects_guard) = living.active_effects.try_lock() {
                 for effect in effects_guard.values() {
                     match player.client.as_ref() {
+                        // A Java client is told about the effects of itself and its vehicle only.
+                        // A restored vehicle can be mounted before the client knows it, so its
+                        // rider is told again once it is spawned.
                         ClientPlatform::Java(client) => {
-                            let mut flags: i8 = 0;
-                            if effect.ambient {
-                                flags |= 0x01;
-                            }
-                            if effect.show_particles {
-                                flags |= 0x02;
-                            }
-                            if effect.show_icon {
-                                flags |= 0x04;
-                            }
-                            let pkt = pumpkin_protocol::java::client::play::CUpdateMobEffect::new(
-                                self.entity_id.into(),
-                                i32::from(effect.effect_type.id).into(),
-                                i32::from(effect.amplifier).into(),
-                                effect.duration.into(),
-                                flags,
-                            );
-                            if let Ok(data) = client.serialize_packet(&pkt) {
-                                client.try_enqueue_packet(data);
+                            let riding = player
+                                .get_entity()
+                                .get_vehicle()
+                                .is_some_and(|v| v.get_entity().entity_id == self.entity_id);
+                            if riding {
+                                let packet = living.effect_packet(effect, false);
+                                if let Ok(data) = client.serialize_packet(&packet) {
+                                    client.try_enqueue_packet(data);
+                                }
                             }
                         }
                         ClientPlatform::Bedrock(client) => {

@@ -3,6 +3,7 @@ use crate::block::{
 };
 use pumpkin_data::block_properties::MangroveRootsLikeProperties;
 use pumpkin_data::fluid::Fluid;
+use pumpkin_data::tag::{self, Taggable};
 use pumpkin_data::{Block, BlockId, BlockState, BlockStateId};
 use pumpkin_world::tick::TickPriority;
 
@@ -37,7 +38,14 @@ impl BlockBehaviour for MangroveRootsBlock {
         props.to_state_id(args.block)
     }
 
-    fn is_pathfindable(&self, state: &BlockState, _computation_type: PathComputationType) -> bool {
+    fn is_pathfindable(&self, state: &BlockState, computation_type: PathComputationType) -> bool {
+        // `HeavyCoreBlock` is never pathfindable; `MangroveRootsBlock` keeps the `Block` default.
         Block::from_state_id(state.id) != &Block::HEAVY_CORE
+            && match computation_type {
+                PathComputationType::Water => {
+                    Fluid::of_block_state(state.id).has_tag(&tag::Fluid::MINECRAFT_WATER)
+                }
+                PathComputationType::Land | PathComputationType::Air => !state.is_full_cube(),
+            }
     }
 }

@@ -8532,15 +8532,7 @@ impl Player {
     }
 
     pub fn remove_effect(&self, effect_type: &'static StatusEffect) -> bool {
-        let effect_id = VarInt(i32::from(effect_type.id));
-        self.try_send_client_packet(
-            &pumpkin_protocol::java::client::play::CRemoveMobEffect::new(
-                self.entity_id().into(),
-                effect_id,
-            ),
-        );
-
-        // `remove_effect` updates the particle/invisibility metadata.
+        // `remove_effect` tells the client and updates the particle/invisibility metadata.
         self.living_entity.remove_effect(effect_type)
     }
 
@@ -8557,13 +8549,6 @@ impl Player {
             .collect();
         for effect in effects {
             effect_list.push(effect);
-            let effect_id = VarInt(i32::from(effect.id));
-            self.try_send_client_packet(
-                &pumpkin_protocol::java::client::play::CRemoveMobEffect::new(
-                    self.entity_id().into(),
-                    effect_id,
-                ),
-            );
             succeeded = true;
         }
 

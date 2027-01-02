@@ -51,7 +51,13 @@ impl BlockBehaviour for LadderBlock {
                 props.facing.to_block_direction().opposite(),
             );
         }
-        if let Some(dir) = args.direction {
+        // Vanilla `LadderBlock.getStateForPlacement` skips this check when the clicked block is
+        // replaced.
+        if let Some(dir) = args.direction
+            && args
+                .use_item_on
+                .is_none_or(|clicked| clicked.position != *args.position)
+        {
             let behind_pos = args.position.offset(dir.to_offset());
             let (behind_block, behind_state) = args.block_accessor.get_block_and_state(&behind_pos);
             if behind_block == &Block::LADDER {

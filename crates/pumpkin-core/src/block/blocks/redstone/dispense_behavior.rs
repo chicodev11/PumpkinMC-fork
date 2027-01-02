@@ -1015,7 +1015,7 @@ fn empty_bucket(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseResu
 
 fn fill_bucket(ctx: &DispenseContext<'_>, item: &mut ItemStack) -> DispenseResult {
     let target = ctx.target();
-    let Some(filled) = try_pickup_fluid_at(ctx.world, target) else {
+    let Some(filled) = try_pickup_fluid_at(ctx.world, target, None) else {
         return DispenseResult::Failure;
     };
     ctx.world

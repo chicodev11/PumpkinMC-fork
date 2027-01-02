@@ -666,7 +666,7 @@ pub fn drop_loot(
     params: &LootContextParameters,
 ) {
     for stack in collect_loot(world, block, pos, params) {
-        world.drop_stack(pos, stack);
+        world.pop_resource(pos, stack);
     }
 
     spawn_after_break(world, block, pos, experience, params.tool.as_ref());
@@ -711,7 +711,11 @@ pub fn spawn_after_break(
         ExperienceOrbEntity::spawn(world, pos.to_centered_f64(), amount);
     }
 
-    if experience && let Some(experience) = &block.experience {
+    // Vanilla `popExperience` checks `block_drops` too.
+    if experience
+        && world.level_info.load().game_rules.block_drops
+        && let Some(experience) = &block.experience
+    {
         let mut random = RandomGenerator::Xoroshiro(Xoroshiro::from_seed(get_seed()));
         let amount = experience.experience.get(&mut random);
         // Vanilla `Block.tryDropExperience`: `processBlockExperience` on the sample.

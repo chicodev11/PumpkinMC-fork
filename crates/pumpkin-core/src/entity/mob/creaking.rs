@@ -254,6 +254,11 @@ impl CreakingEntity {
                 .store(-1, Ordering::Relaxed);
         }
         self.mob_entity
+            .navigator
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .set_home_limit(pos);
+        self.mob_entity
             .living_entity
             .entity
             .set_synced_data(pumpkin_data::tracked_data::creaking::HOME_POS, pos);

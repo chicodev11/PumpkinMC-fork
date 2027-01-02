@@ -72,9 +72,9 @@ impl ItemBehaviour for HoeItem {
                 );
                 for drop_stack in drops {
                     if result.entry.drop_strategy == Some(DropStrategy::ClickedFace) {
-                        world.drop_stack_from_face(&location, face, drop_stack);
+                        world.pop_resource_from_face(&location, face, drop_stack);
                     } else {
-                        world.drop_stack(&location, drop_stack);
+                        world.pop_resource(&location, drop_stack);
                     }
                 }
             }

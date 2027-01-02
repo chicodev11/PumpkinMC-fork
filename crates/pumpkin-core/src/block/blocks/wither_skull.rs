@@ -13,7 +13,7 @@ use crate::block::entities::skull::SkullBlockEntity;
 use crate::{
     block::{
         BlockBehaviour, BlockMetadata, OnNeighborUpdateArgs, OnPlaceArgs, PathComputationType,
-        PlacedArgs, blocks::skull_block::SkullBlock,
+        PlacedArgs, PlayerPlacedArgs, blocks::skull_block::SkullBlock,
     },
     entity::{Entity, boss::wither::WitherEntity},
     world::World,
@@ -139,7 +139,10 @@ impl BlockBehaviour for WitherSkeletonSkullBlock {
     fn placed(&self, args: PlacedArgs<'_>) {
         args.world
             .add_block_entity(Arc::new(SkullBlockEntity::new(*args.position)));
+    }
 
+    // Vanilla `setPlacedBy`: `/setblock` and `/fill` do not summon the Wither.
+    fn player_placed(&self, args: PlayerPlacedArgs<'_>) {
         check_spawn(args.world, args.position);
     }
 

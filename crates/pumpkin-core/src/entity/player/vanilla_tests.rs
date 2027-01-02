@@ -5,6 +5,7 @@ use std::sync::{Arc, atomic::Ordering};
 use arc_swap::ArcSwap;
 use pumpkin_config::{AdvancedConfiguration, BasicConfiguration, TelemetryConfig};
 use pumpkin_data::{
+    Block,
     damage::DamageType,
     data_component_impl::{IDSet, food::ConsumeEffect},
     effect::StatusEffect,
@@ -14,10 +15,10 @@ use pumpkin_data::{
 use pumpkin_protocol::{ConnectionState, java::client::play::RenderType};
 use pumpkin_util::{
     GameMode,
-    math::{vector2::Vector2, vector3::Vector3},
+    math::{position::BlockPos, vector2::Vector2, vector3::Vector3},
     text::{TextComponent, color::NamedColor},
 };
-use pumpkin_world::chunk::ChunkData;
+use pumpkin_world::{chunk::ChunkData, world::BlockFlags};
 use uuid::Uuid;
 
 use super::Player;
@@ -316,5 +317,126 @@ async fn remove_effects_takes_a_tag() -> TestResult {
         .map(|effect| player.living_entity.has_effect(effect));
         assert_eq!(has, left, "{tag}");
     }
+    Ok(())
+}
+
+/// The packets sent to `peer` so far, without their length prefixes.
+async fn received(peer: &mut tokio::io::DuplexStream) -> Vec<Vec<u8>> {
+    use tokio::io::AsyncReadExt;
+
+    let mut bytes = Vec::new();
+    let mut buffer = [0; 4096];
+    while let Ok(Ok(read @ 1..)) = tokio::time::timeout(
+        std::time::Duration::from_millis(300),
+        peer.read(&mut buffer),
+    )
+    .await
+    {
+        bytes.extend_from_slice(&buffer[..read]);
+    }
+    let mut packets = Vec::new();
+    let mut rest = bytes.as_slice();
+    while !rest.is_empty() {
+        let (mut length, mut used) = (0, 0);
+        loop {
+            length |= usize::from(rest[used] & 0x7F) << (7 * used);
+            used += 1;
+            if rest[used - 1] < 0x80 {
+                break;
+            }
+        }
+        packets.push(rest[used..used + length].to_vec());
+        rest = &rest[used + length..];
+    }
+    packets
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_mobs_effects_are_told_to_its_riders_only() -> TestResult {
+    let mut fixture = Fixture::new()?;
+    let rider = fixture.player("Rider")?;
+    let bystander = fixture.player("Bystander")?;
+    let pig = from_type(
+        &EntityType::PIG,
+        Vector3::new(8.5, 200.0, 8.5),
+        &fixture.world,
+        Uuid::new_v4(),
+    );
+    fixture.world.spawn_entity(pig.clone());
+    let living = pig.get_living_entity().ok_or("a pig lives")?;
+    let effect = Effect {
+        effect_type: &StatusEffect::SPEED,
+        duration: 200,
+        amplifier: 0,
+        ambient: false,
+        show_particles: true,
+        show_icon: true,
+        blend: false,
+    };
+    let ClientPlatform::Java(client) = rider.client.as_ref() else {
+        return Err("a Java player".into());
+    };
+    let update = client.serialize_packet(&living.effect_packet(&effect, false))?;
+    let remove = client.serialize_packet(
+        &pumpkin_protocol::java::client::play::CRemoveMobEffect::new(
+            living.entity.entity_id.into(),
+            i32::from(StatusEffect::SPEED.id).into(),
+        ),
+    )?;
+    let told = |packets: &[Vec<u8>], wanted: &[u8]| packets.iter().any(|p| p == wanted);
+
+    living.add_effect(effect);
+    for peer in &mut fixture.peers {
+        assert!(!told(&received(peer).await, &update));
+    }
+
+    // Mounting shows the vehicle's effects, dismounting takes them away again.
+    let rider_entity: Arc<dyn EntityBase> = rider.clone();
+    pig.get_entity().add_passenger(pig.clone(), rider_entity);
+    assert!(told(&received(&mut fixture.peers[0]).await, &update));
+    pig.get_entity().remove_passenger(rider.entity_id());
+    assert!(told(&received(&mut fixture.peers[0]).await, &remove));
+
+    let rider_entity: Arc<dyn EntityBase> = rider.clone();
+    pig.get_entity().add_passenger(pig.clone(), rider_entity);
+    received(&mut fixture.peers[0]).await;
+    living.remove_effect(&StatusEffect::SPEED);
+    assert!(told(&received(&mut fixture.peers[0]).await, &remove));
+    assert!(!told(&received(&mut fixture.peers[1]).await, &remove));
+    assert_ne!(rider.entity_id(), bystander.entity_id());
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn nothing_drops_from_a_block_with_block_drops_off() -> TestResult {
+    let fixture = Fixture::new()?;
+    let pos = BlockPos::new(8, 200, 8);
+    let items = || {
+        fixture
+            .world
+            .entities
+            .load()
+            .iter()
+            .filter(|entity| entity.get_entity().entity_type == &EntityType::ITEM)
+            .count()
+    };
+    let break_dirt = |drops: bool| {
+        fixture.world.level_info.rcu(|info| {
+            let mut info = (**info).clone();
+            info.game_rules.block_drops = drops;
+            info
+        });
+        fixture
+            .world
+            .set_block_state(&pos, Block::DIRT.default_state.id, BlockFlags::NOTIFY_ALL);
+        fixture
+            .world
+            .break_block(&pos, None, BlockFlags::NOTIFY_ALL);
+    };
+
+    break_dirt(false);
+    assert_eq!(items(), 0);
+    break_dirt(true);
+    assert_eq!(items(), 1);
     Ok(())
 }

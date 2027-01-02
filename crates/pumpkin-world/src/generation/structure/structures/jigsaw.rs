@@ -866,8 +866,16 @@ impl JigsawBlock {
 
         Some(Self {
             pos: BlockPos(block.pos),
-            name: Some(nbt.get_string("name").unwrap_or_default().to_string()),
-            target: nbt.get_string("target").unwrap_or_default().to_string(),
+            // Vanilla `JigsawBlockInfo.of`: a missing id is `minecraft:empty`.
+            name: Some(
+                nbt.get_string("name")
+                    .unwrap_or("minecraft:empty")
+                    .to_string(),
+            ),
+            target: nbt
+                .get_string("target")
+                .unwrap_or("minecraft:empty")
+                .to_string(),
             pool: nbt.get_string("pool").unwrap_or_default().to_string(),
             final_state: nbt
                 .get_string("final_state")

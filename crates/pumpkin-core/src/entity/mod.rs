@@ -7339,6 +7339,12 @@ impl Entity {
 
         self.trigger_started_riding();
 
+        if let Some(rider) = added_passenger.get_player()
+            && let Some(living) = vehicle.get_living_entity()
+        {
+            living.send_effects_to_rider(rider);
+        }
+
         let be_link = pumpkin_protocol::bedrock::client::CSetActorLink {
             link: pumpkin_protocol::bedrock::client::common::ActorLink {
                 ridden_unique_id: VarLong(i64::from(self.entity_id)),
@@ -7693,6 +7699,12 @@ impl Entity {
                 },
             };
             if let Some(player) = passenger.get_player() {
+                if let Some(living) = vehicle_base
+                    .as_ref()
+                    .and_then(|vehicle| vehicle.get_living_entity())
+                {
+                    living.remove_effects_from_rider(player);
+                }
                 player.try_enqueue_packet_editioned(&passengers_packet, &be_unlink);
                 world.broadcast_to_chunk_except_editioned(
                     chunk_pos,

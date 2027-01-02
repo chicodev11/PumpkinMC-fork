@@ -1,6 +1,7 @@
 use crate::block::entities::conduit::ConduitBlockEntity;
 use crate::block::{
-    BlockBehaviour, GetStateForNeighborUpdateArgs, OnPlaceArgs, PathComputationType, PlacedArgs,
+    BlockBehaviour, BlockIsReplacing, GetStateForNeighborUpdateArgs, OnPlaceArgs,
+    PathComputationType, PlacedArgs,
 };
 use pumpkin_data::fluid::Fluid;
 use pumpkin_data::{BlockState, BlockStateId};
@@ -15,7 +16,9 @@ impl BlockBehaviour for ConduitBlock {
     fn on_place(&self, args: OnPlaceArgs<'_>) -> BlockStateId {
         let mut props =
             pumpkin_data::block_properties::MangroveRootsLikeProperties::default(args.block);
-        props.r#waterlogged = args.replacing.water_source();
+        // Vanilla `ConduitBlock.getStateForPlacement`: any full water, falling water included.
+        props.r#waterlogged =
+            matches!(args.replacing, BlockIsReplacing::Water(level) if level == 0 || level >= 8);
 
         props.to_state_id(args.block)
     }

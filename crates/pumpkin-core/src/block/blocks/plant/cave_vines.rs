@@ -55,7 +55,7 @@ impl CaveVinesBlock {
                 },
             );
         for stack in drops {
-            world.drop_stack(pos, stack);
+            world.pop_resource(pos, stack);
         }
     }
 }

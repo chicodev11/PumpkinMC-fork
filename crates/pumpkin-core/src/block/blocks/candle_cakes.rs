@@ -77,7 +77,7 @@ impl CandleCakeBlock {
         );
         if result.consumes_action() {
             let candle_item = candle_from_cake(block);
-            world.drop_stack(location, ItemStack::new(1, candle_item));
+            world.pop_resource(location, ItemStack::new(1, candle_item));
         }
         result
     }

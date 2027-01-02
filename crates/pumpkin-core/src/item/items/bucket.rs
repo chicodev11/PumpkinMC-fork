@@ -280,8 +280,16 @@ fn give_player_bucket_item(player: &Player, hand: Hand, item: &'static Item) {
 pub(crate) fn try_pickup_fluid_at(
     world: &Arc<World>,
     block_pos: BlockPos,
+    player: Option<&Player>,
 ) -> Option<&'static Item> {
     let (block, state) = world.get_block_and_state_id(&block_pos);
+
+    // Vanilla `BarrierBlock.pickupBlock`: only a creative player takes its water.
+    if block == &Block::BARRIER
+        && !player.is_some_and(|player| player.gamemode.load() == GameMode::Creative)
+    {
+        return None;
+    }
 
     if block == &Block::POWDER_SNOW {
         world.set_block_state(
@@ -628,7 +636,7 @@ impl ItemBehaviour for EmptyBucketItem {
             return;
         }
 
-        let Some(filled_item) = try_pickup_fluid_at(&world, block_pos) else {
+        let Some(filled_item) = try_pickup_fluid_at(&world, block_pos, Some(player)) else {
             return;
         };
 

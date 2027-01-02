@@ -190,7 +190,7 @@ impl BlockBehaviour for TallPlantBlock {
         ) && let Some(item) = Item::from_id(args.block.item_id)
         {
             args.world
-                .drop_stack(args.position, ItemStack::new(1, item));
+                .pop_resource(args.position, ItemStack::new(1, item));
         }
     }
 }

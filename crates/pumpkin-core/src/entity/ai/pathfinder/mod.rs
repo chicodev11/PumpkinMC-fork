@@ -448,6 +448,8 @@ pub trait PathNavigationTrait: Send + Sync {
     fn recompute_path(&mut self, entity: &LivingEntity);
     fn should_recompute_path(&self, entity: &LivingEntity, position: BlockPos) -> bool;
     fn set_avoid_sun(&mut self, avoid_sun: bool);
+    /// Vanilla `Creaking.HomeNodeEvaluator`, for ground navigation.
+    fn set_home_limit(&mut self, _home: Option<BlockPos>) {}
     /// Whether routes avoid open sky, vanilla `GroundPathNavigation.avoidSun`.
     fn avoids_sun(&self) -> bool {
         false
@@ -505,6 +507,8 @@ pub struct PathNavigation {
     pub can_open_doors: bool,
     pub can_pass_doors: bool,
     pub avoid_sun: bool,
+    /// See [`WalkNodeEvaluator::home_limit`].
+    pub home_limit: Option<BlockPos>,
     pub can_path_to_targets_below_surface: bool,
     /// Frogs never cut a corner onto a water border node.
     pub cuts_water_border_corners: bool,
@@ -565,6 +569,7 @@ impl PathNavigation {
             can_open_doors: false,
             can_pass_doors: true,
             avoid_sun: false,
+            home_limit: None,
             can_path_to_targets_below_surface: false,
             cuts_water_border_corners: true,
             path_length_override: None,
@@ -714,6 +719,9 @@ impl PathNavigation {
         self.evaluator.set_can_pass_doors(self.can_pass_doors);
         self.evaluator
             .set_can_walk_over_fences(self.can_walk_over_fences);
+        if let EvaluatorKind::Walk(evaluator) = &mut self.evaluator {
+            evaluator.home_limit = self.home_limit;
+        }
         self.evaluator.prepare(context, mob_data);
 
         world_change
@@ -1456,6 +1464,10 @@ impl PathNavigationTrait for GroundPathNavigation {
 
     fn set_avoid_sun(&mut self, avoid_sun: bool) {
         self.inner.avoid_sun = avoid_sun;
+    }
+
+    fn set_home_limit(&mut self, home: Option<BlockPos>) {
+        self.inner.home_limit = home;
     }
 
     fn set_can_walk_over_fences(&mut self, can_walk: bool) {

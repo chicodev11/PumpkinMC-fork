@@ -69,7 +69,8 @@ impl PlantBlockBase for SeaGrassBlock {
             if water_props.level != 0 && water_props.level != 8 {
                 return false;
             }
-        } else if replacing_block != &Block::SEAGRASS {
+        // A bubble column holds source water too.
+        } else if replacing_block != &Block::SEAGRASS && replacing_block != &Block::BUBBLE_COLUMN {
             return false;
         }
         supports_seagrass(block_accessor, pos)
