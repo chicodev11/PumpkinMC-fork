@@ -1,4 +1,7 @@
-use pumpkin_data::{Block, block_properties::OakLeavesLikeProperties};
+use pumpkin_data::{
+    Block,
+    block_properties::{DispenserLikeProperties, Facing, OakLeavesLikeProperties},
+};
 use pumpkin_gametest::{GameTestHelper, GameTestResult};
 use pumpkin_util::math::{position::BlockPos, vector3::Vector3};
 
@@ -138,6 +141,23 @@ pub(super) async fn test_iron_golem_pattern_spawns(helper: GameTestHelper) -> Ga
     Ok(())
 }
 
+/// Only a player or a dispenser summons the Wither (vanilla `WitherSkullBlock.setPlacedBy`),
+/// so the last skull comes from a dispenser on the south side.
+async fn dispense_last_skull(helper: &GameTestHelper, target: BlockPos) -> GameTestResult<()> {
+    let dispenser = target.offset(Vector3::new(0, 0, 1));
+    let mut props = DispenserLikeProperties::default(&Block::DISPENSER);
+    props.facing = Facing::North;
+    helper
+        .set_block(&dispenser, props.to_state_id(&Block::DISPENSER))
+        .await?;
+    helper
+        .set_container_item(&dispenser, 0, "minecraft:wither_skeleton_skull", 1)
+        .await?;
+    helper
+        .set_block_default(&dispenser.up(), &Block::REDSTONE_BLOCK)
+        .await
+}
+
 pub(super) async fn test_wither_pattern_spawns(helper: GameTestHelper) -> GameTestResult<()> {
     build_stone_floor(&helper, 5, 5).await?;
 
@@ -152,26 +172,32 @@ pub(super) async fn test_wither_pattern_spawns(helper: GameTestHelper) -> GameTe
     for pos in [base_pos, mid_pos, left_arm, right_arm] {
         helper.set_block_default(&pos, &Block::SOUL_SAND).await?;
     }
-    for pos in [left_skull, right_skull, center_skull] {
+    for pos in [left_skull, right_skull] {
         helper
             .set_block_default(&pos, &Block::WITHER_SKELETON_SKULL)
             .await?;
     }
+    dispense_last_skull(&helper, center_skull).await?;
 
-    for pos in [
-        base_pos,
-        mid_pos,
-        left_arm,
-        right_arm,
-        left_skull,
-        right_skull,
-        center_skull,
-    ] {
-        helper.assert_block_present(&pos, &Block::AIR).await?;
-    }
-    helper.assert_entity_present("minecraft:wither").await?;
-
-    helper.succeed();
+    helper
+        .start_sequence()
+        .then_idle(6)
+        .then_execute(move |helper| async move {
+            for pos in [
+                base_pos,
+                mid_pos,
+                left_arm,
+                right_arm,
+                left_skull,
+                right_skull,
+                center_skull,
+            ] {
+                helper.assert_block_present(&pos, &Block::AIR).await?;
+            }
+            helper.assert_entity_present("minecraft:wither").await?;
+            Ok(())
+        })
+        .then_succeed();
     Ok(())
 }
 
@@ -192,25 +218,31 @@ pub(super) async fn test_wither_pattern_spawns_lying_flat(
     for pos in [base_pos, mid_pos, left_arm, right_arm] {
         helper.set_block_default(&pos, &Block::SOUL_SAND).await?;
     }
-    for pos in [left_skull, right_skull, center_skull] {
+    for pos in [left_skull, right_skull] {
         helper
             .set_block_default(&pos, &Block::WITHER_SKELETON_SKULL)
             .await?;
     }
+    dispense_last_skull(&helper, center_skull).await?;
 
-    for pos in [
-        base_pos,
-        mid_pos,
-        left_arm,
-        right_arm,
-        left_skull,
-        right_skull,
-        center_skull,
-    ] {
-        helper.assert_block_present(&pos, &Block::AIR).await?;
-    }
-    helper.assert_entity_present("minecraft:wither").await?;
-
-    helper.succeed();
+    helper
+        .start_sequence()
+        .then_idle(6)
+        .then_execute(move |helper| async move {
+            for pos in [
+                base_pos,
+                mid_pos,
+                left_arm,
+                right_arm,
+                left_skull,
+                right_skull,
+                center_skull,
+            ] {
+                helper.assert_block_present(&pos, &Block::AIR).await?;
+            }
+            helper.assert_entity_present("minecraft:wither").await?;
+            Ok(())
+        })
+        .then_succeed();
     Ok(())
 }
