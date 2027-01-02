@@ -618,6 +618,11 @@ Large:
 
 ## Done
 
+- 2027-01-02 (scheduled cloud run) LEFTOVERS block items:
+  - `/gamerule block_drops false` did not stop block drops: only infested blocks, spawners and hives checked it. Loot, ore XP, explosions, fluids, rails, bonemeal flowers, berries, hoes and armor stands do now (`World::pop_resource`, vanilla `Block.popResource`/`popExperience`). `World::drop_stack` stays ungated for dispensers, brewing stands and mobs.
+  - A dirt path placed under a solid block places dirt; only a player's placement summons the Wither (not `/setblock`); a sponge breaks a block that cannot survive drained; seagrass goes into a bubble column; cocoa and mangrove leaves bonemeal send no neighbour update; a furnace keeps its progress on an input without a recipe; a missing jigsaw `name`/`target` is `minecraft:empty`.
+  - Classes to record as compared: PathBlock, SpongeBlock, CaveVines. The others were read only in the method that differed.
+  - One new test (`block_drops`). Not tried in a client.
 - 2027-01-01 (scheduled cloud run) block classes compared by three agents:
   - Fixed: pale moss carpet sides on leaves, pumpkins and other full shapes (`MultifaceBlock.canAttachTo`); a conduit in falling water is waterlogged; ladder placement when the clicked block is replaced; jigsaw blocks in mirrored structures faced the wrong way; only a creative player takes a barrier's water (`BarrierBlock.pickupBlock`); warped nylium bonemeal uses the `nylium_bonemeal` feature, crimson no longer needs nylium under each plant; mangrove roots are not pathfindable (mobs spawn on them); trial spawners eject consumables and keys (`TrialSpawnerConfig.Builder.lootTablesToEject`, missing from the generated data).
   - Review fix: a rider restored onto a vehicle before it was spawned for them gets its effects when it is paired.

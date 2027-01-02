@@ -39,7 +39,8 @@ impl BlockBehaviour for DirtPathBlock {
     }
 
     fn can_place_at(&self, args: CanPlaceAtArgs<'_>) -> bool {
-        can_place_at(args.block_accessor, args.position)
+        // Vanilla `getStateForPlacement`: a player places dirt where the path cannot survive.
+        args.player.is_some() || can_place_at(args.block_accessor, args.position)
     }
 
     fn is_pathfindable(&self, _state: &BlockState, _computation_type: PathComputationType) -> bool {

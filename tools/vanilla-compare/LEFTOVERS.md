@@ -12,14 +12,6 @@
 ## 블록, 월드
 - `redstone_experiments`의 레드스톤 가루와 `Orientation`이 없음.
 
-- A dirt path placed under a solid block is refused instead of placing dirt (`PathBlock.getStateForPlacement`).
-- `/setblock` of a wither skull can summon the Wither (the check runs from `placed`).
-- Picking cave vine berries may drop them with `block_drops` off (not verified).
-- A waterlogged block that cannot survive once drained by a sponge is not broken (`SpongeBlock`, `pickupBlock`).
-- Seagrass cannot be placed in a bubble column.
-- Cocoa and mangrove leaves bonemeal notify neighbours (vanilla uses flag 2).
-- Furnaces reset cooking progress when the input has no recipe while burning.
-- Jigsaw `can_attach` does not handle a target with a null name.
 - Codegen: `trial_spawner.rs` drops defaulted fields (covered at run time for `loot_tables_to_eject`); an `overlay` feature whose `features` is a single object is generated empty (crimson part of `nylium_bonemeal`, hand-written in `nylium.rs`).
 
 ## 명령, 플레이어 데이터, 데이터팩

@@ -5,6 +5,7 @@ use std::sync::{Arc, atomic::Ordering};
 use arc_swap::ArcSwap;
 use pumpkin_config::{AdvancedConfiguration, BasicConfiguration, TelemetryConfig};
 use pumpkin_data::{
+    Block,
     damage::DamageType,
     data_component_impl::{IDSet, food::ConsumeEffect},
     effect::StatusEffect,
@@ -14,10 +15,10 @@ use pumpkin_data::{
 use pumpkin_protocol::{ConnectionState, java::client::play::RenderType};
 use pumpkin_util::{
     GameMode,
-    math::{vector2::Vector2, vector3::Vector3},
+    math::{position::BlockPos, vector2::Vector2, vector3::Vector3},
     text::{TextComponent, color::NamedColor},
 };
-use pumpkin_world::chunk::ChunkData;
+use pumpkin_world::{chunk::ChunkData, world::BlockFlags};
 use uuid::Uuid;
 
 use super::Player;
@@ -403,5 +404,39 @@ async fn a_mobs_effects_are_told_to_its_riders_only() -> TestResult {
     assert!(told(&received(&mut fixture.peers[0]).await, &remove));
     assert!(!told(&received(&mut fixture.peers[1]).await, &remove));
     assert_ne!(rider.entity_id(), bystander.entity_id());
+    Ok(())
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn nothing_drops_from_a_block_with_block_drops_off() -> TestResult {
+    let fixture = Fixture::new()?;
+    let pos = BlockPos::new(8, 200, 8);
+    let items = || {
+        fixture
+            .world
+            .entities
+            .load()
+            .iter()
+            .filter(|entity| entity.get_entity().entity_type == &EntityType::ITEM)
+            .count()
+    };
+    let break_dirt = |drops: bool| {
+        fixture.world.level_info.rcu(|info| {
+            let mut info = (**info).clone();
+            info.game_rules.block_drops = drops;
+            info
+        });
+        fixture
+            .world
+            .set_block_state(&pos, Block::DIRT.default_state.id, BlockFlags::NOTIFY_ALL);
+        fixture
+            .world
+            .break_block(&pos, None, BlockFlags::NOTIFY_ALL);
+    };
+
+    break_dirt(false);
+    assert_eq!(items(), 0);
+    break_dirt(true);
+    assert_eq!(items(), 1);
     Ok(())
 }

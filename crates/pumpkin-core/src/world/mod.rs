@@ -8294,6 +8294,26 @@ impl World {
         !item_event.cancelled
     }
 
+    /// Vanilla `Block.popResource`: nothing drops with `block_drops` off.
+    pub fn pop_resource(self: &Arc<Self>, pos: &BlockPos, stack: ItemStack) {
+        if self.level_info.load().game_rules.block_drops {
+            self.drop_stack(pos, stack);
+        }
+    }
+
+    /// `pop_resource` out of one face (vanilla `popResourceFromFace`).
+    pub fn pop_resource_from_face(
+        self: &Arc<Self>,
+        pos: &BlockPos,
+        face: BlockDirection,
+        stack: ItemStack,
+    ) {
+        if self.level_info.load().game_rules.block_drops {
+            self.drop_stack_from_face(pos, face, stack);
+        }
+    }
+
+    /// An item entity at the block, whatever `block_drops` says.
     pub fn drop_stack(self: &Arc<Self>, pos: &BlockPos, stack: ItemStack) {
         if stack.is_empty() {
             return;

@@ -83,7 +83,7 @@ impl BlockBehaviour for SweetBerryBushBlock {
                 }
                 props.age = 1;
                 for stack in drops {
-                    args.world.drop_stack(args.position, stack);
+                    args.world.pop_resource(args.position, stack);
                 }
                 let pitch = rand::rng().random_range(0.8f32..1.2f32);
                 args.world.play_sound_fine(

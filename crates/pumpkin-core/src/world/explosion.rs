@@ -1041,7 +1041,7 @@ impl<'a> Explosion<'a> {
                     }
                 }
                 for (pos, stack) in drops {
-                    world.drop_stack(&pos, stack);
+                    world.pop_resource(&pos, stack);
                 }
                 if self.fire {
                     Self::create_fire(world, blocks.iter());

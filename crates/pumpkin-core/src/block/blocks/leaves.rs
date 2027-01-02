@@ -147,7 +147,7 @@ impl BlockBehaviour for LeavesBlock {
             args.world.set_block_state(
                 &args.position.down(),
                 MangrovePropaguleBlock::create_new_hanging_propagule(0),
-                BlockFlags::NOTIFY_ALL,
+                BlockFlags::NOTIFY_LISTENERS,
             );
         }
     }

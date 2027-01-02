@@ -98,6 +98,22 @@ impl SpongeBlock {
                 }
                 Absorb::Drain(drained) => {
                     world.set_block_state(&pos, drained, BlockFlags::NOTIFY_ALL);
+                    // Vanilla `SimpleWaterloggedBlock.pickupBlock`: a block that cannot
+                    // survive without its water breaks.
+                    let (block, state) = world.get_block_and_state(&pos);
+                    if !world.block_registry.can_place_at(
+                        None,
+                        Some(world),
+                        world.as_ref(),
+                        None,
+                        block,
+                        state,
+                        &pos,
+                        None,
+                        None,
+                    ) {
+                        world.break_block(&pos, None, BlockFlags::NOTIFY_ALL);
+                    }
                 }
                 Absorb::Break(state) => {
                     let params = crate::world::loot::LootContextParameters {

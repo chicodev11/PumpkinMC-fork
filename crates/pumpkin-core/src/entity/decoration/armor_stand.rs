@@ -364,7 +364,7 @@ impl ArmorStandEntity {
         entity
             .world
             .load()
-            .drop_stack(&entity.block_pos.load(), armor_stand_item);
+            .pop_resource(&entity.block_pos.load(), armor_stand_item);
 
         self.broken_by_anything();
     }
@@ -397,7 +397,7 @@ impl ArmorStandEntity {
                 .unwrap_or_else(std::sync::PoisonError::into_inner)
                 .put(slot, ItemStack::EMPTY.clone());
             if !stack.is_empty() && !crate::entity::living::prevents_equipment_drop(&stack) {
-                world.drop_stack(&drop_pos, stack);
+                world.pop_resource(&drop_pos, stack);
             }
         }
     }
